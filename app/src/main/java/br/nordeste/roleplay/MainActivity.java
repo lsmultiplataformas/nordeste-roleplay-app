@@ -24,6 +24,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -40,7 +41,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Nordeste RolePlay v2.0.2
+ * Nordeste RolePlay v2.1.0
  * Abas visíveis: INÍCIO (status do servidor + notícias/regras + JOGAR)
  *       e LOJA (WebView). Área restrita só surge na barra, neste aparelho,
  *       depois do gesto secreto; continua com login por senha.
@@ -55,13 +56,16 @@ public class MainActivity extends Activity {
     private static final String LOJA_URL = "https://nordeste-roleplay.vercel.app/loja";
     private static final String PAINEL_URL = "https://nordeste-roleplay.vercel.app/admin";
 
-    private static final int BG = Color.parseColor("#0B1410");
-    private static final int CARD = Color.parseColor("#122019");
-    private static final int GREEN = Color.parseColor("#00E676");
-    private static final int GREEN_DARK = Color.parseColor("#00C853");
-    private static final int TEXT = Color.parseColor("#FFFFFF");
-    private static final int MUTED = Color.parseColor("#B9CFC2");
-    private static final int FAINT = Color.parseColor("#7FA08C");
+    // Identidade oficial: laranja/amarelo (por do sol) sobre preto.
+    private static final int BG = Color.parseColor("#0A0705");
+    private static final int CARD = Color.parseColor("#17100A");
+    private static final int BORDA = Color.parseColor("#3A2410");
+    private static final int GREEN = Color.parseColor("#FF8A00"); // laranja
+    private static final int GREEN_DARK = Color.parseColor("#E65100");
+    private static final int AMARELO = Color.parseColor("#FFC400");
+    private static final int TEXT = Color.parseColor("#FFF6EC");
+    private static final int MUTED = Color.parseColor("#D8BFA5");
+    private static final int FAINT = Color.parseColor("#A9825F");
     private static final int RED = Color.parseColor("#FF5252");
     private static final int YELLOW = Color.parseColor("#FFD740");
 
@@ -114,10 +118,10 @@ public class MainActivity extends Activity {
     private LinearLayout buildTabBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundColor(Color.parseColor("#0E1B13"));
+        bar.setBackgroundColor(Color.parseColor("#120B06"));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
 
-        String[] labels = {"INÍCIO", "LOJA", "PAINEL"};
+        String[] labels = {"⌂  INÍCIO", "★  LOJA", "⚙  PAINEL"};
         tabButtons = new Button[3];
         for (int i = 0; i < 3; i++) {
             final int tab = i;
@@ -147,7 +151,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < tabButtons.length; i++) {
             boolean active = i == tab;
             tabButtons[i].setBackground(rounded(active ? GREEN_DARK : CARD, dp(12)));
-            tabButtons[i].setTextColor(active ? Color.parseColor("#04120A") : MUTED);
+            tabButtons[i].setTextColor(active ? Color.parseColor("#1A0D00") : MUTED);
         }
     }
 
@@ -181,13 +185,18 @@ public class MainActivity extends Activity {
         col.setPadding(dp(20), dp(28), dp(20), dp(28));
         scroll.addView(col);
 
-        TextView logo = text("RN", 56, GREEN, true, Gravity.CENTER);
+        // Logo oficial (laranja/preto). O gesto secreto continua nela:
+        // 7 toques rapidos abrem a area restrita neste aparelho.
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        logo.setAdjustViewBounds(true);
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(248), dp(248));
+        logoLp.gravity = Gravity.CENTER_HORIZONTAL;
+        logo.setLayoutParams(logoLp);
         logo.setOnClickListener(v -> onLogoTap());
         col.addView(logo);
-        col.addView(text("NORDESTE", 34, GREEN, true, Gravity.CENTER));
-        col.addView(text("R O L E P L A Y", 16, TEXT, true, Gravity.CENTER));
         TextView sub = text("Android e PC  •  " + SERVER, 14, MUTED, false, Gravity.CENTER);
-        sub.setPadding(0, dp(8), 0, dp(20));
+        sub.setPadding(0, dp(10), 0, dp(20));
         col.addView(sub);
 
         LinearLayout statusCard = card();
@@ -201,17 +210,22 @@ public class MainActivity extends Activity {
         statusCard.addView(refresh);
         col.addView(statusCard);
 
-        Button play = button("JOGAR", GREEN_DARK, Color.parseColor("#04120A"), 22);
+        Button play = button("▶  JOGAR AGORA", GREEN_DARK, Color.parseColor("#1A0D00"), 22);
+        play.setBackground(gradienteLaranja());
         play.setOnClickListener(v -> play());
         col.addView(play);
 
-        Button copy = button("COPIAR IP DO SERVIDOR", CARD, TEXT, 15);
-        copy.setOnClickListener(v -> copyIp(true));
-        col.addView(copy);
-
-        Button install = button("INSTALAR O ReSA MULTIPLAYER", CARD, TEXT, 15);
-        install.setOnClickListener(v -> openUrl("https://resa-mp.com"));
-        col.addView(install);
+        // Grade personalizada 2x2 de atalhos.
+        LinearLayout grade1 = new LinearLayout(this);
+        grade1.setOrientation(LinearLayout.HORIZONTAL);
+        grade1.addView(tile("⧉", "COPIAR IP", SERVER, v -> copyIp(true)));
+        grade1.addView(tile("★", "LOJA VIP", "VIP, Socio e coins", v -> showTab(TAB_LOJA)));
+        col.addView(grade1);
+        LinearLayout grade2 = new LinearLayout(this);
+        grade2.setOrientation(LinearLayout.HORIZONTAL);
+        grade2.addView(tile("⬇", "INSTALAR ReSA", "Cliente Android", v -> openUrl("https://resa-mp.com")));
+        grade2.addView(tile("↻", "STATUS", "Atualizar servidor", v -> refreshStatus()));
+        col.addView(grade2);
 
         col.addView(sectionTitle("NOTÍCIAS"));
         for (String[] noticia : Conteudo.NOTICIAS) {
@@ -232,7 +246,7 @@ public class MainActivity extends Activity {
         }
         col.addView(rules);
 
-        TextView footer = text("Desenvolvido por LeoSena  •  v2.0.2", 12, FAINT, false, Gravity.CENTER);
+        TextView footer = text("Desenvolvido por LeoSena  •  v2.1.0", 12, FAINT, false, Gravity.CENTER);
         footer.setPadding(0, dp(24), 0, 0);
         col.addView(footer);
 
@@ -346,7 +360,7 @@ public class MainActivity extends Activity {
             conn.setConnectTimeout(6000);
             conn.setReadTimeout(6000);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.0.2 (Android)");
+            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.1.0 (Android)");
             if (conn.getResponseCode() != 200) return null;
             try (InputStream in = conn.getInputStream();
                  BufferedReader reader = new BufferedReader(
@@ -459,7 +473,7 @@ public class MainActivity extends Activity {
             hint.setPadding(0, dp(10), 0, dp(16));
             errorBox.addView(hint);
             Button retry = button("TENTAR DE NOVO", GREEN_DARK,
-                    Color.parseColor("#04120A"), 16);
+                    Color.parseColor("#1A0D00"), 16);
             retry.setOnClickListener(v -> {
                 errorBox.setVisibility(View.GONE);
                 webView.loadUrl(url);
@@ -543,10 +557,44 @@ public class MainActivity extends Activity {
         return d;
     }
 
+    private GradientDrawable gradienteLaranja() {
+        GradientDrawable d = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.parseColor("#FFA000"), Color.parseColor("#E65100")});
+        d.setCornerRadius(dp(16));
+        return d;
+    }
+
+    /** Botao em grade: icone grande, titulo e subtitulo, borda laranja. */
+    private LinearLayout tile(String icone, String titulo, String subtitulo,
+                              View.OnClickListener clique) {
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setGravity(Gravity.CENTER);
+        GradientDrawable fundo = rounded(CARD, dp(18));
+        fundo.setStroke(dp(1), BORDA);
+        t.setBackground(fundo);
+        t.setPadding(dp(10), dp(16), dp(10), dp(16));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(118), 1f);
+        lp.setMargins(dp(5), dp(5), dp(5), dp(5));
+        t.setLayoutParams(lp);
+        t.setClickable(true);
+        t.setFocusable(true);
+        t.setOnClickListener(clique);
+        t.addView(text(icone, 26, AMARELO, true, Gravity.CENTER));
+        TextView tit = text(titulo, 15, TEXT, true, Gravity.CENTER);
+        tit.setPadding(0, dp(6), 0, dp(2));
+        t.addView(tit);
+        t.addView(text(subtitulo, 11, FAINT, false, Gravity.CENTER));
+        return t;
+    }
+
     private LinearLayout card() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(rounded(CARD, dp(16)));
+        GradientDrawable fundoCard = rounded(CARD, dp(18));
+        fundoCard.setStroke(dp(1), BORDA);
+        c.setBackground(fundoCard);
         c.setPadding(dp(18), dp(16), dp(18), dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,

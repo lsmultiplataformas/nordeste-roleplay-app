@@ -1,6 +1,7 @@
-# Nordeste RolePlay — App Android v2.0.2
+# Nordeste RolePlay — App Android v2.1.0
 
-App oficial do servidor Nordeste RolePlay (179.198.105.167:7714), escuro/verde,
+App oficial do servidor Nordeste RolePlay (179.198.105.167:7714), logo oficial
+laranja/amarelo sobre preto, botoes em grade personalizada na tela inicial,
 com duas abas embaixo:
 
 - **INÍCIO** — status do servidor (consulta
@@ -20,8 +21,8 @@ Nenhuma chave/segredo no APK: só endereços públicos. Login/senha da loja fica
 1. Suba esta pasta para o repositório `lsmultiplataformas/nordeste-roleplay-app`
    (push na branch principal já dispara o build).
 2. GitHub → aba **Actions** → **Build APK Nordeste RolePlay**.
-   - Push: gera o artefato `NordesteRolePlay-APK` com `NordesteRolePlay-2.0.2.apk`.
-   - **Run workflow** (manual): além do artefato, publica a Release `v2.0.2`
+   - Push: gera o artefato `NordesteRolePlay-APK` com `NordesteRolePlay-2.1.0.apk`.
+   - **Run workflow** (manual): além do artefato, publica a Release `v2.1.0`
      com o APK para baixar direto no celular.
 
 Local (se um dia tiver PC): JDK 17 + Gradle 8.7 + Android SDK 34,
