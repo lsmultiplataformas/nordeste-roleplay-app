@@ -1,0 +1,46 @@
+name: Extrair ZIP v2.1.0
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair ZIP v2.1.0 para a raiz
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="nordeste-launcher-v2.1.0.zip"
+          test -f "$ZIP"
+          rm -rf /tmp/extract && mkdir -p /tmp/extract
+          unzip -q "$ZIP" -d /tmp/extract
+          echo "Conteudo do ZIP:"
+          find /tmp/extract -maxdepth 4 -type f | sort | head -n 250
+          SG="$(find /tmp/extract -name settings.gradle -not -path '*/build/*' | head -n 1)"
+          if [ -z "$SG" ]; then SG="$(find /tmp/extract -name settings.gradle.kts | head -n 1)"; fi
+          test -n "$SG"
+          SRC="$(dirname "$SG")"
+          echo "Origem: $SRC"
+          echo "Workflows dentro do ZIP (nomes/versoes):"
+          grep -R -n -E "2\\.1\\.0|version" "$SRC/.github/workflows" 2>/dev/null | head -n 80 || true
+          echo "Arquivos sensiveis excluidos (se houver):"
+          find "$SRC" \( -name 'local.properties' -o -name '*.jks' -o -name '*.keystore' -o -name '.env' -o -name '.env.local' \) -print || true
+          rsync -a --exclude='.git/' --exclude='.gradle/' --exclude='build/' --exclude='app/build/' --exclude='.github/workflows/' --exclude='local.properties' --exclude='*.jks' --exclude='*.keystore' --exclude='.env' --exclude='.env.*' "$SRC"/ ./
+          rm -f "$ZIP"
+          rm -f .github/workflows/extrair-zip.yml
+          if [ -f .github/workflows/build-apk.yml ]; then sed -i 's/2\.0\.2/2.1.0/g' .github/workflows/build-apk.yml; fi
+          echo "Versao no app:"
+          grep -R -n -E "versionName|versionCode" app/build.gradle app/build.gradle.kts 2>/dev/null || true
+          echo "Versao no workflow Build APK:"
+          grep -n "2.1.0" .github/workflows/build-apk.yml || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Atualiza app para v2.1.0 logo laranja"
+          git push
