@@ -11,6 +11,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.CookieManager;
@@ -38,9 +39,9 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Nordeste RolePlay v2.0.0
- * Abas: INÍCIO (status do servidor + notícias/regras + JOGAR),
- *       LOJA (WebView) e PAINEL (WebView).
+ * Nordeste RolePlay v2.0.1
+ * Abas visíveis: INÍCIO (status do servidor + notícias/regras + JOGAR)
+ *       e LOJA (WebView). Área restrita fora da barra, com login por senha.
  * Nenhuma chave/segredo no APK: só endereços públicos.
  */
 public class MainActivity extends Activity {
@@ -74,6 +75,8 @@ public class MainActivity extends Activity {
     private TextView statusTitle;
     private TextView statusDetail;
     private boolean statusLoading = false;
+    private int logoTaps = 0;
+    private long logoTapWindowStart = 0L;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -109,9 +112,9 @@ public class MainActivity extends Activity {
         bar.setBackgroundColor(Color.parseColor("#0E1B13"));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
 
-        String[] labels = {"INÍCIO", "LOJA", "PAINEL"};
-        tabButtons = new Button[3];
-        for (int i = 0; i < 3; i++) {
+        String[] labels = {"INÍCIO", "LOJA"};
+        tabButtons = new Button[2];
+        for (int i = 0; i < 2; i++) {
             final int tab = i;
             Button b = new Button(this);
             b.setText(labels[i]);
@@ -172,7 +175,9 @@ public class MainActivity extends Activity {
         col.setPadding(dp(20), dp(28), dp(20), dp(28));
         scroll.addView(col);
 
-        col.addView(text("RN", 56, GREEN, true, Gravity.CENTER));
+        TextView logo = text("RN", 56, GREEN, true, Gravity.CENTER);
+        logo.setOnClickListener(v -> onLogoTap());
+        col.addView(logo);
         col.addView(text("NORDESTE", 34, GREEN, true, Gravity.CENTER));
         col.addView(text("R O L E P L A Y", 16, TEXT, true, Gravity.CENTER));
         TextView sub = text("Android e PC  •  " + SERVER, 14, MUTED, false, Gravity.CENTER);
@@ -221,11 +226,26 @@ public class MainActivity extends Activity {
         }
         col.addView(rules);
 
-        TextView footer = text("Desenvolvido por LeoSena  •  v2.0.0", 12, FAINT, false, Gravity.CENTER);
+        TextView footer = text("Desenvolvido por LeoSena  •  v2.0.1", 12, FAINT, false, Gravity.CENTER);
         footer.setPadding(0, dp(24), 0, 0);
         col.addView(footer);
 
         return scroll;
+    }
+
+    /** Acesso restrito: 7 toques rápidos no logo RN. Sem texto visível. */
+    private void onLogoTap() {
+        long now = SystemClock.elapsedRealtime();
+        if (now - logoTapWindowStart > 4000L) {
+            logoTapWindowStart = now;
+            logoTaps = 0;
+        }
+        logoTaps++;
+        if (logoTaps >= 7) {
+            logoTaps = 0;
+            logoTapWindowStart = 0L;
+            showTab(TAB_PAINEL);
+        }
     }
 
     // ---------------------------------------------------------------- status
