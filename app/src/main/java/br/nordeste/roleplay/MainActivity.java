@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -39,9 +40,10 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Nordeste RolePlay v2.0.1
+ * Nordeste RolePlay v2.0.2
  * Abas visíveis: INÍCIO (status do servidor + notícias/regras + JOGAR)
- *       e LOJA (WebView). Área restrita fora da barra, com login por senha.
+ *       e LOJA (WebView). Área restrita só surge na barra, neste aparelho,
+ *       depois do gesto secreto; continua com login por senha.
  * Nenhuma chave/segredo no APK: só endereços públicos.
  */
 public class MainActivity extends Activity {
@@ -72,6 +74,7 @@ public class MainActivity extends Activity {
     private WebTab lojaTab;
     private WebTab painelTab;
     private Button[] tabButtons;
+    private boolean painelDesbloqueado = false;
     private TextView statusTitle;
     private TextView statusDetail;
     private boolean statusLoading = false;
@@ -81,6 +84,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        painelDesbloqueado = getSharedPreferences("nordeste", MODE_PRIVATE)
+                .getBoolean("painel_desbloqueado", false);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -112,9 +117,9 @@ public class MainActivity extends Activity {
         bar.setBackgroundColor(Color.parseColor("#0E1B13"));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
 
-        String[] labels = {"INÍCIO", "LOJA"};
-        tabButtons = new Button[2];
-        for (int i = 0; i < 2; i++) {
+        String[] labels = {"INÍCIO", "LOJA", "PAINEL"};
+        tabButtons = new Button[3];
+        for (int i = 0; i < 3; i++) {
             final int tab = i;
             Button b = new Button(this);
             b.setText(labels[i]);
@@ -125,6 +130,7 @@ public class MainActivity extends Activity {
             lp.setMargins(dp(4), 0, dp(4), 0);
             b.setLayoutParams(lp);
             b.setOnClickListener(v -> showTab(tab));
+            if (i == TAB_PAINEL && !painelDesbloqueado) b.setVisibility(View.GONE);
             tabButtons[i] = b;
             bar.addView(b);
         }
@@ -226,7 +232,7 @@ public class MainActivity extends Activity {
         }
         col.addView(rules);
 
-        TextView footer = text("Desenvolvido por LeoSena  •  v2.0.1", 12, FAINT, false, Gravity.CENTER);
+        TextView footer = text("Desenvolvido por LeoSena  •  v2.0.2", 12, FAINT, false, Gravity.CENTER);
         footer.setPadding(0, dp(24), 0, 0);
         col.addView(footer);
 
@@ -244,7 +250,18 @@ public class MainActivity extends Activity {
         if (logoTaps >= 7) {
             logoTaps = 0;
             logoTapWindowStart = 0L;
+            desbloquearPainel();
             showTab(TAB_PAINEL);
+        }
+    }
+
+    /** Depois do gesto, o botão PAINEL fica na barra só neste aparelho. */
+    private void desbloquearPainel() {
+        painelDesbloqueado = true;
+        getSharedPreferences("nordeste", MODE_PRIVATE).edit()
+                .putBoolean("painel_desbloqueado", true).apply();
+        if (tabButtons != null && tabButtons[TAB_PAINEL] != null) {
+            tabButtons[TAB_PAINEL].setVisibility(View.VISIBLE);
         }
     }
 
@@ -329,7 +346,7 @@ public class MainActivity extends Activity {
             conn.setConnectTimeout(6000);
             conn.setReadTimeout(6000);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.0.0 (Android)");
+            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.0.2 (Android)");
             if (conn.getResponseCode() != 200) return null;
             try (InputStream in = conn.getInputStream();
                  BufferedReader reader = new BufferedReader(
@@ -476,14 +493,28 @@ public class MainActivity extends Activity {
                 }
 
                 @Override
+                public void onPageStarted(WebView view, String pageUrl, android.graphics.Bitmap favicon) {
+                    esconderLinkAdmin(view);
+                }
+
+                @Override
                 public void onPageFinished(WebView view, String pageUrl) {
                     progress.setVisibility(View.GONE);
+                    esconderLinkAdmin(view);
                 }
             });
 
             root.addView(webView);
             root.addView(progress);
             root.addView(errorBox);
+        }
+
+        /** O topo da loja/painel web nunca mostra atalho para a área restrita. */
+        private void esconderLinkAdmin(WebView view) {
+            view.evaluateJavascript(
+                    "(function(){var l=document.querySelectorAll('a[href=\"/admin\"]');"
+                            + "for(var i=0;i<l.length;i++){l[i].style.display='none';}})()",
+                    null);
         }
 
         void ensureLoaded() {

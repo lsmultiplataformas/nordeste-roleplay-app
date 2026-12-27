@@ -18,7 +18,7 @@ public final class Conteudo {
             },
             {
                     "Loja dentro do app",
-                    "Agora você acessa a LOJA direto pela aba aqui embaixo, "
+                    Agora você acessa a LOJA direto pela aba aqui embaixo, "
                             + "sem precisar abrir o navegador."
             },
             {
