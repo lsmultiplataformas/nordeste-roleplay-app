@@ -13,41 +13,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Instalar JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Instalar Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-
       - name: Compilar APK
         run: gradle assembleDebug --no-daemon
-
       - name: Renomear APK
         run: |
           APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
           echo "APK gerado: $APK"
-          cp "$APK" NordesteRolePlay-2.0.0.apk
-
+          cp "$APK" NordesteRolePlay-2.0.1.apk
       - name: Publicar artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nordeste-roleplay-v2.0.0
-          path: NordesteRolePlay-2.0.0.apk
-
-      - name: Publicar release v2.0.0
+          name: nordeste-roleplay-v2.0.1
+          path: NordesteRolePlay-2.0.1.apk
+      - name: Publicar release v2.0.1
         if: github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0
-          name: Nordeste RolePlay v2.0.0
+          tag_name: v2.0.1
+          name: Nordeste RolePlay v2.0.1
           body: |
             Launcher Android do Nordeste RolePlay (Android & PC).
             Servidor SA-MP: 179.198.105.167:7714
             Loja VIP e Coins: https://nordeste-roleplay.vercel.app/loja
-          files: NordesteRolePlay-2.0.0.apk
+          files: NordesteRolePlay-2.0.1.apk
