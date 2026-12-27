@@ -8,18 +8,72 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
+import android.webkit.CookieManager;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Nordeste RolePlay v2.0.0
+ * Abas: INÍCIO (status do servidor + notícias/regras + JOGAR),
+ *       LOJA (WebView) e PAINEL (WebView).
+ * Nenhuma chave/segredo no APK: só endereços públicos.
+ */
 public class MainActivity extends Activity {
+
     private static final String SERVER = "179.198.105.167:7714";
     private static final String JOIN_URL = "https://resa-mp.com/join?host=179.198.105.167&port=7714";
     private static final String RESA_PACKAGE = "com.alyn.resamp";
+    private static final String STATUS_URL = "https://nordeste-roleplay.vercel.app/api/status";
+    private static final String LOJA_URL = "https://nordeste-roleplay.vercel.app/loja";
+    private static final String PAINEL_URL = "https://nordeste-roleplay.vercel.app/admin";
+
+    private static final int BG = Color.parseColor("#0B1410");
+    private static final int CARD = Color.parseColor("#122019");
+    private static final int GREEN = Color.parseColor("#00E676");
+    private static final int GREEN_DARK = Color.parseColor("#00C853");
+    private static final int TEXT = Color.parseColor("#FFFFFF");
+    private static final int MUTED = Color.parseColor("#B9CFC2");
+    private static final int FAINT = Color.parseColor("#7FA08C");
+    private static final int RED = Color.parseColor("#FF5252");
+    private static final int YELLOW = Color.parseColor("#FFD740");
+
+    private static final int TAB_HOME = 0;
+    private static final int TAB_LOJA = 1;
+    private static final int TAB_PAINEL = 2;
+
+    private int currentTab = TAB_HOME;
+    private View homeView;
+    private WebTab lojaTab;
+    private WebTab painelTab;
+    private Button[] tabButtons;
+    private TextView statusTitle;
+    private TextView statusDetail;
+    private boolean statusLoading = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,52 +81,276 @@ public class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER);
-        root.setPadding(64, 64, 64, 64);
-        root.setBackgroundColor(Color.parseColor("#0B1410"));
+        root.setBackgroundColor(BG);
 
-        TextView rn = text("RN", 72, "#00E676", true);
-        TextView title = text("NORDESTE", 40, "#00E676", true);
-        TextView sub = text("R O L E P L A Y", 20, "#FFFFFF", true);
-        TextView info = text("Android e PC\n" + SERVER, 16, "#B9CFC2", false);
-        info.setPadding(0, 32, 0, 48);
+        FrameLayout content = new FrameLayout(this);
+        content.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        Button play = button("JOGAR", "#00C853", "#04120A");
-        play.setOnClickListener(v -> play());
+        homeView = buildHome();
+        lojaTab = new WebTab(LOJA_URL);
+        painelTab = new WebTab(PAINEL_URL);
+        content.addView(homeView);
+        content.addView(lojaTab.root);
+        content.addView(painelTab.root);
+        root.addView(content);
+        root.addView(buildTabBar());
 
-        Button copy = button("COPIAR IP DO SERVIDOR", "#16241C", "#FFFFFF");
-        copy.setOnClickListener(v -> {
-            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("Nordeste RolePlay", SERVER));
-            Toast.makeText(this, "IP copiado: " + SERVER, Toast.LENGTH_LONG).show();
-        });
-
-        Button install = button("INSTALAR O ReSA MULTIPLAYER", "#16241C", "#FFFFFF");
-        install.setOnClickListener(v -> openUrl("https://resa-mp.com"));
-
-        TextView footer = text("Desenvolvido por LeoSena", 13, "#7FA08C", false);
-        footer.setPadding(0, 48, 0, 0);
-
-        root.addView(rn);
-        root.addView(title);
-        root.addView(sub);
-        root.addView(info);
-        root.addView(play);
-        root.addView(copy);
-        root.addView(install);
-        root.addView(footer);
         setContentView(root);
+        showTab(TAB_HOME);
+        refreshStatus();
     }
+
+    // ------------------------------------------------------------------ abas
+
+    private LinearLayout buildTabBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackgroundColor(Color.parseColor("#0E1B13"));
+        bar.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+        String[] labels = {"INÍCIO", "LOJA", "PAINEL"};
+        tabButtons = new Button[3];
+        for (int i = 0; i < 3; i++) {
+            final int tab = i;
+            Button b = new Button(this);
+            b.setText(labels[i]);
+            b.setTextSize(15);
+            b.setTypeface(Typeface.DEFAULT_BOLD);
+            b.setAllCaps(false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
+            lp.setMargins(dp(4), 0, dp(4), 0);
+            b.setLayoutParams(lp);
+            b.setOnClickListener(v -> showTab(tab));
+            tabButtons[i] = b;
+            bar.addView(b);
+        }
+        return bar;
+    }
+
+    private void showTab(int tab) {
+        currentTab = tab;
+        homeView.setVisibility(tab == TAB_HOME ? View.VISIBLE : View.GONE);
+        lojaTab.root.setVisibility(tab == TAB_LOJA ? View.VISIBLE : View.GONE);
+        painelTab.root.setVisibility(tab == TAB_PAINEL ? View.VISIBLE : View.GONE);
+        if (tab == TAB_LOJA) lojaTab.ensureLoaded();
+        if (tab == TAB_PAINEL) painelTab.ensureLoaded();
+        for (int i = 0; i < tabButtons.length; i++) {
+            boolean active = i == tab;
+            tabButtons[i].setBackground(rounded(active ? GREEN_DARK : CARD, dp(12)));
+            tabButtons[i].setTextColor(active ? Color.parseColor("#04120A") : MUTED);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        WebTab active = currentTab == TAB_LOJA ? lojaTab
+                : currentTab == TAB_PAINEL ? painelTab : null;
+        if (active != null && active.webView.canGoBack()) {
+            active.webView.goBack();
+        } else if (currentTab != TAB_HOME) {
+            showTab(TAB_HOME);
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        lojaTab.destroy();
+        painelTab.destroy();
+        super.onDestroy();
+    }
+
+    // ---------------------------------------------------------------- inicio
+
+    private View buildHome() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(20), dp(28), dp(20), dp(28));
+        scroll.addView(col);
+
+        col.addView(text("RN", 56, GREEN, true, Gravity.CENTER));
+        col.addView(text("NORDESTE", 34, GREEN, true, Gravity.CENTER));
+        col.addView(text("R O L E P L A Y", 16, TEXT, true, Gravity.CENTER));
+        TextView sub = text("Android e PC  •  " + SERVER, 14, MUTED, false, Gravity.CENTER);
+        sub.setPadding(0, dp(8), 0, dp(20));
+        col.addView(sub);
+
+        LinearLayout statusCard = card();
+        statusTitle = text("● Consultando o servidor...", 17, YELLOW, true, Gravity.CENTER);
+        statusDetail = text(SERVER, 14, MUTED, false, Gravity.CENTER);
+        statusDetail.setPadding(0, dp(6), 0, dp(10));
+        Button refresh = button("ATUALIZAR STATUS", CARD, GREEN, 14);
+        refresh.setOnClickListener(v -> refreshStatus());
+        statusCard.addView(statusTitle);
+        statusCard.addView(statusDetail);
+        statusCard.addView(refresh);
+        col.addView(statusCard);
+
+        Button play = button("JOGAR", GREEN_DARK, Color.parseColor("#04120A"), 22);
+        play.setOnClickListener(v -> play());
+        col.addView(play);
+
+        Button copy = button("COPIAR IP DO SERVIDOR", CARD, TEXT, 15);
+        copy.setOnClickListener(v -> copyIp(true));
+        col.addView(copy);
+
+        Button install = button("INSTALAR O ReSA MULTIPLAYER", CARD, TEXT, 15);
+        install.setOnClickListener(v -> openUrl("https://resa-mp.com"));
+        col.addView(install);
+
+        col.addView(sectionTitle("NOTÍCIAS"));
+        for (String[] noticia : Conteudo.NOTICIAS) {
+            LinearLayout c = card();
+            c.addView(text(noticia[0], 16, GREEN, true, Gravity.START));
+            TextView body = text(noticia[1], 14, MUTED, false, Gravity.START);
+            body.setPadding(0, dp(6), 0, 0);
+            c.addView(body);
+            col.addView(c);
+        }
+
+        col.addView(sectionTitle("REGRAS"));
+        LinearLayout rules = card();
+        for (int i = 0; i < Conteudo.REGRAS.length; i++) {
+            TextView r = text((i + 1) + ". " + Conteudo.REGRAS[i], 14, MUTED, false, Gravity.START);
+            r.setPadding(0, i == 0 ? 0 : dp(8), 0, 0);
+            rules.addView(r);
+        }
+        col.addView(rules);
+
+        TextView footer = text("Desenvolvido por LeoSena  •  v2.0.0", 12, FAINT, false, Gravity.CENTER);
+        footer.setPadding(0, dp(24), 0, 0);
+        col.addView(footer);
+
+        return scroll;
+    }
+
+    // ---------------------------------------------------------------- status
+
+    private void refreshStatus() {
+        if (statusLoading) return;
+        statusLoading = true;
+        statusTitle.setText("● Consultando o servidor...");
+        statusTitle.setTextColor(YELLOW);
+        new Thread(() -> {
+            String body = httpGet(STATUS_URL);
+            runOnUiThread(() -> {
+                statusLoading = false;
+                if (isFinishing() || isDestroyed()) return;
+                if (body == null) {
+                    showStatusFallback();
+                } else {
+                    try {
+                        showStatus(new JSONObject(body));
+                    } catch (Exception e) {
+                        showStatusFallback();
+                    }
+                }
+            });
+        }).start();
+    }
+
+    /** Aceita os formatos comuns de /api/status sem quebrar se um campo faltar. */
+    private void showStatus(JSONObject json) {
+        boolean online = json.optBoolean("online", true);
+        if (!online) {
+            statusTitle.setText("● SERVIDOR OFFLINE");
+            statusTitle.setTextColor(RED);
+            statusDetail.setText("O servidor está fora do ar no momento.\n" + SERVER);
+            return;
+        }
+
+        int players = -1;
+        int maxPlayers = -1;
+        Object p = json.opt("players");
+        if (p instanceof JSONObject) {
+            JSONObject po = (JSONObject) p;
+            players = firstInt(po, "online", "current", "count", "players");
+            maxPlayers = firstInt(po, "max", "maxPlayers", "slots", "total");
+        } else if (p instanceof Number) {
+            players = ((Number) p).intValue();
+        }
+        if (players < 0) players = firstInt(json, "playersOnline", "onlinePlayers", "playerCount");
+        if (maxPlayers < 0) maxPlayers = firstInt(json, "maxPlayers", "maxplayers", "slots", "max");
+
+        String hostname = firstString(json, "hostname", "name", "serverName");
+        String gamemode = firstString(json, "gamemode", "mode", "gameMode");
+
+        statusTitle.setText("● SERVIDOR ONLINE");
+        statusTitle.setTextColor(GREEN);
+
+        StringBuilder detail = new StringBuilder();
+        if (!hostname.isEmpty()) detail.append(hostname).append("\n");
+        if (players >= 0 && maxPlayers > 0) {
+            detail.append("Jogadores: ").append(players).append(" / ").append(maxPlayers).append("\n");
+        } else if (players >= 0) {
+            detail.append("Jogadores online: ").append(players).append("\n");
+        }
+        if (!gamemode.isEmpty()) detail.append(gamemode).append("\n");
+        detail.append(SERVER);
+        statusDetail.setText(detail.toString());
+    }
+
+    /** Sem resposta da API: mostra o IP e mantém o botao JOGAR funcionando. */
+    private void showStatusFallback() {
+        statusTitle.setText("● STATUS INDISPONÍVEL");
+        statusTitle.setTextColor(YELLOW);
+        statusDetail.setText("Não foi possível consultar agora.\n"
+                + "Você ainda pode tocar em JOGAR.\n" + SERVER);
+    }
+
+    private String httpGet(String url) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.0.0 (Android)");
+            if (conn.getResponseCode() != 200) return null;
+            try (InputStream in = conn.getInputStream();
+                 BufferedReader reader = new BufferedReader(
+                         new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) sb.append(line);
+                return sb.toString();
+            }
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private int firstInt(JSONObject json, String... keys) {
+        for (String k : keys) {
+            if (json.has(k) && !json.isNull(k)) return json.optInt(k, -1);
+        }
+        return -1;
+    }
+
+    private String firstString(JSONObject json, String... keys) {
+        for (String k : keys) {
+            String v = json.optString(k, "").trim();
+            if (!v.isEmpty() && !"null".equals(v)) return v;
+        }
+        return "";
+    }
+
+    // ----------------------------------------------------------------- jogar
 
     private void play() {
         if (!isInstalled(RESA_PACKAGE)) {
-            Toast.makeText(this, "Instale o ReSA Multiplayer primeiro. IP copiado!", Toast.LENGTH_LONG).show();
-            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("Nordeste RolePlay", SERVER));
+            Toast.makeText(this, "Instale o ReSA Multiplayer primeiro. IP copiado!",
+                    Toast.LENGTH_LONG).show();
+            copyIp(false);
             openUrl("https://resa-mp.com");
             return;
         }
-        // Deep link oficial do ReSA: abre o cliente com o servidor no card de jogar.
         openUrl(JOIN_URL);
     }
 
@@ -85,34 +363,175 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void copyIp(boolean toast) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Nordeste RolePlay", SERVER));
+        if (toast) Toast.makeText(this, "IP copiado: " + SERVER, Toast.LENGTH_LONG).show();
+    }
+
     private void openUrl(String url) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception e) {
-            Toast.makeText(this, "Nao foi possivel abrir. IP: " + SERVER, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Não foi possível abrir. IP: " + SERVER, Toast.LENGTH_LONG).show();
         }
     }
 
-    private TextView text(String s, int size, String color, boolean bold) {
+    // --------------------------------------------------------------- webview
+
+    /** Aba com WebView (loja/painel): carrega só na primeira abertura. */
+    private class WebTab {
+        final FrameLayout root;
+        final WebView webView;
+        private final ProgressBar progress;
+        private final LinearLayout errorBox;
+        private final String url;
+        private boolean loaded = false;
+
+        WebTab(String url) {
+            this.url = url;
+            root = new FrameLayout(MainActivity.this);
+            root.setBackgroundColor(BG);
+
+            webView = new WebView(MainActivity.this);
+            WebSettings s = webView.getSettings();
+            s.setJavaScriptEnabled(true);
+            s.setDomStorageEnabled(true);
+            s.setLoadWithOverviewMode(true);
+            s.setUseWideViewPort(true);
+            s.setBuiltInZoomControls(true);
+            s.setDisplayZoomControls(false);
+            CookieManager.getInstance().setAcceptCookie(true);
+            CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+
+            progress = new ProgressBar(MainActivity.this, null,
+                    android.R.attr.progressBarStyleHorizontal);
+            progress.setMax(100);
+            progress.setLayoutParams(new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, dp(4), Gravity.TOP));
+
+            errorBox = new LinearLayout(MainActivity.this);
+            errorBox.setOrientation(LinearLayout.VERTICAL);
+            errorBox.setGravity(Gravity.CENTER);
+            errorBox.setPadding(dp(28), dp(28), dp(28), dp(28));
+            errorBox.setBackgroundColor(BG);
+            errorBox.setVisibility(View.GONE);
+            errorBox.addView(text("Sem conexão com a página", 18, TEXT, true, Gravity.CENTER));
+            TextView hint = text("Confira sua internet e tente de novo.\n" + url,
+                    14, MUTED, false, Gravity.CENTER);
+            hint.setPadding(0, dp(10), 0, dp(16));
+            errorBox.addView(hint);
+            Button retry = button("TENTAR DE NOVO", GREEN_DARK,
+                    Color.parseColor("#04120A"), 16);
+            retry.setOnClickListener(v -> {
+                errorBox.setVisibility(View.GONE);
+                webView.loadUrl(url);
+            });
+            errorBox.addView(retry);
+
+            webView.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onProgressChanged(WebView view, int newProgress) {
+                    progress.setProgress(newProgress);
+                    progress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
+                }
+            });
+            webView.setWebViewClient(new WebViewClient() {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    Uri uri = request.getUrl();
+                    String scheme = uri.getScheme();
+                    if ("http".equals(scheme) || "https".equals(scheme)) return false;
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    } catch (Exception ignored) {
+                    }
+                    return true;
+                }
+
+                @Override
+                public void onReceivedError(WebView view, WebResourceRequest request,
+                                            WebResourceError error) {
+                    if (request.isForMainFrame()) errorBox.setVisibility(View.VISIBLE);
+                }
+
+                @Override
+                public void onPageFinished(WebView view, String pageUrl) {
+                    progress.setVisibility(View.GONE);
+                }
+            });
+
+            root.addView(webView);
+            root.addView(progress);
+            root.addView(errorBox);
+        }
+
+        void ensureLoaded() {
+            if (!loaded) {
+                loaded = true;
+                webView.loadUrl(url);
+            }
+        }
+
+        void destroy() {
+            webView.stopLoading();
+            webView.destroy();
+        }
+    }
+
+    // --------------------------------------------------------------- helpers
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private GradientDrawable rounded(int color, int radiusPx) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(radiusPx);
+        return d;
+    }
+
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(rounded(CARD, dp(16)));
+        c.setPadding(dp(18), dp(16), dp(18), dp(16));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(14));
+        c.setLayoutParams(lp);
+        return c;
+    }
+
+    private TextView sectionTitle(String s) {
+        TextView t = text(s, 15, GREEN, true, Gravity.START);
+        t.setPadding(dp(2), dp(18), 0, dp(10));
+        return t;
+    }
+
+    private TextView text(String s, int size, int color, boolean bold, int gravity) {
         TextView t = new TextView(this);
         t.setText(s);
         t.setTextSize(size);
-        t.setTextColor(Color.parseColor(color));
-        t.setGravity(Gravity.CENTER);
+        t.setTextColor(color);
+        t.setGravity(gravity);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
         return t;
     }
 
-    private Button button(String s, String bg, String fg) {
+    private Button button(String s, int bg, int fg, int size) {
         Button b = new Button(this);
         b.setText(s);
-        b.setTextSize(18);
+        b.setTextSize(size);
         b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setTextColor(Color.parseColor(fg));
-        b.setBackgroundColor(Color.parseColor(bg));
+        b.setAllCaps(false);
+        b.setTextColor(fg);
+        b.setBackground(rounded(bg, dp(14)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 160);
-        lp.setMargins(0, 16, 0, 16);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+        lp.setMargins(0, dp(6), 0, dp(6));
         b.setLayoutParams(lp);
         return b;
     }
