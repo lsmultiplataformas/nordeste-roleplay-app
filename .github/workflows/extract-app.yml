@@ -18,6 +18,9 @@ jobs:
           count=$(find _extract -mindepth 1 -maxdepth 1 | wc -l)
           first=$(find _extract -mindepth 1 -maxdepth 1 | head -n1)
           if [ "$count" = "1" ] && [ -d "$first" ]; then SRC="$first"; else SRC="_extract"; fi
+          echo "=== build-apk.yml do ZIP ==="
+          cat "$SRC"/.github/workflows/build-apk.yml 2>/dev/null || echo "(sem build-apk no ZIP)"
+          rm -rf "$SRC"/.github
           cp -a "$SRC"/. .
           rm -rf _extract nordeste-launcher-v2.zip .github/workflows/extract-app.yml
           git config user.name "github-actions[bot]"
