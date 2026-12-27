@@ -1,0 +1,55 @@
+name: Build APK Nordeste RolePlay
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compilar APK debug
+        run: gradle assembleDebug --no-daemon
+
+      - name: Renomear APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/NordesteRolePlay-1.0.0.apk
+          ls -lh dist
+
+      - name: Enviar artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NordesteRolePlay-APK
+          path: dist/NordesteRolePlay-1.0.0.apk
+
+      - name: Publicar Release v1.0.0
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Nordeste RolePlay v1.0.0
+          body: |
+            Launcher Android do Nordeste RolePlay.
+
+            Baixe o arquivo NordesteRolePlay-1.0.0.apk, instale no celular e abra o app.
+            Requer GTA San Andreas Android instalado para entrar no servidor.
+          files: dist/NordesteRolePlay-1.0.0.apk
