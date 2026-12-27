@@ -1,0 +1,31 @@
+name: Extract app v2.0.1
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/extract-app.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract ZIP over repo
+        run: |
+          set -e
+          rm -rf /tmp/appzip && mkdir -p /tmp/appzip
+          unzip -o nordeste-launcher-v2.0.1.zip -d /tmp/appzip
+          find /tmp/appzip -type f | sort
+          if [ -d /tmp/appzip/app ]; then SRC=/tmp/appzip; else SRC=$(find /tmp/appzip -mindepth 1 -maxdepth 1 -type d | head -n1); fi
+          echo "SRC=$SRC"
+          ls -la "$SRC"
+          if [ -f "$SRC/.github/workflows/build-apk.yml" ]; then echo '--- build-apk.yml from ZIP ---'; cat "$SRC/.github/workflows/build-apk.yml"; echo '--- end build-apk.yml ---'; fi
+          rm -rf "$SRC/.github"
+          cp -a "$SRC"/. .
+          rm -f nordeste-launcher-v2.0.1.zip .github/workflows/extract-app.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git commit -m 'Atualiza app para v2.0.1'
+          git push
