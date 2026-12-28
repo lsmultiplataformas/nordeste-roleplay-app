@@ -40,9 +40,10 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 
 /**
- * Nordeste RolePlay v2.2.0
+ * Nordeste RolePlay v2.3.0
  * Abas visíveis: INÍCIO (status do servidor + notícias/regras + JOGAR)
  *       e LOJA (WebView). Área restrita só surge na barra, neste aparelho,
  *       depois do gesto secreto; continua com login por senha.
@@ -73,15 +74,18 @@ public class MainActivity extends Activity {
     private static final int TAB_HOME = 0;
     private static final int TAB_LOJA = 1;
     private static final int TAB_RANKING = 2;
-    private static final int TAB_EVENTOS = 3;
-    private static final int TAB_PAINEL = 4;
+    private static final int TAB_ORGS = 3;
+    private static final int TAB_EVENTOS = 4;
+    private static final int TAB_PAINEL = 5;
 
     private int currentTab = TAB_HOME;
     private View homeView;
     private LinearLayout rankingCol;
     private LinearLayout eventosCol;
+    private LinearLayout orgsCol;
     private View rankingView;
     private View eventosView;
+    private View orgsView;
     private WebTab lojaTab;
     private WebTab painelTab;
     private Button[] tabButtons;
@@ -108,11 +112,13 @@ public class MainActivity extends Activity {
 
         homeView = buildHome();
         rankingView = buildRanking();
+        orgsView = buildOrgs();
         eventosView = buildEventos();
         lojaTab = new WebTab(LOJA_URL);
         painelTab = new WebTab(PAINEL_URL);
         content.addView(homeView);
         content.addView(rankingView);
+        content.addView(orgsView);
         content.addView(eventosView);
         content.addView(lojaTab.root);
         content.addView(painelTab.root);
@@ -132,13 +138,13 @@ public class MainActivity extends Activity {
         bar.setBackgroundColor(Color.parseColor("#120B06"));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
 
-        String[] labels = {"⌂ INÍCIO", "★ LOJA", "🏆 RANK", "🎉 EVENTOS", "⚙ PAINEL"};
-        tabButtons = new Button[5];
-        for (int i = 0; i < 5; i++) {
+        String[] labels = {"⌂ INÍCIO", "★ LOJA", "🏆 RANK", "🏴 ORGS", "🎉 EVENTOS", "⚙ PAINEL"};
+        tabButtons = new Button[6];
+        for (int i = 0; i < 6; i++) {
             final int tab = i;
             Button b = new Button(this);
             b.setText(labels[i]);
-            b.setTextSize(11);
+            b.setTextSize(10);
             b.setTypeface(Typeface.DEFAULT_BOLD);
             b.setAllCaps(false);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
@@ -156,8 +162,9 @@ public class MainActivity extends Activity {
         currentTab = tab;
         homeView.setVisibility(tab == TAB_HOME ? View.VISIBLE : View.GONE);
         rankingView.setVisibility(tab == TAB_RANKING ? View.VISIBLE : View.GONE);
+        orgsView.setVisibility(tab == TAB_ORGS ? View.VISIBLE : View.GONE);
         eventosView.setVisibility(tab == TAB_EVENTOS ? View.VISIBLE : View.GONE);
-        if (tab == TAB_RANKING || tab == TAB_EVENTOS) refreshAppData();
+        if (tab == TAB_RANKING || tab == TAB_ORGS || tab == TAB_EVENTOS) refreshAppData();
         lojaTab.root.setVisibility(tab == TAB_LOJA ? View.VISIBLE : View.GONE);
         painelTab.root.setVisibility(tab == TAB_PAINEL ? View.VISIBLE : View.GONE);
         if (tab == TAB_LOJA) lojaTab.ensureLoaded();
@@ -238,7 +245,7 @@ public class MainActivity extends Activity {
         LinearLayout grade2 = new LinearLayout(this);
         grade2.setOrientation(LinearLayout.HORIZONTAL);
         grade2.addView(tile("⬇", "INSTALAR ReSA", "Cliente Android", v -> openUrl("https://resa-mp.com")));
-        grade2.addView(tile("↻", "STATUS", "Atualizar servidor", v -> refreshStatus()));
+        grade2.addView(tile("🏴", "ORGS", "Facções e governo", v -> showTab(TAB_ORGS)));
         col.addView(grade2);
 
         col.addView(sectionTitle("NOTÍCIAS"));
@@ -260,7 +267,7 @@ public class MainActivity extends Activity {
         }
         col.addView(rules);
 
-        TextView footer = text("Desenvolvido por LeoSena  •  v2.2.0", 12, FAINT, false, Gravity.CENTER);
+        TextView footer = text("Desenvolvido por LeoSena  •  v2.3.0", 12, FAINT, false, Gravity.CENTER);
         footer.setPadding(0, dp(24), 0, 0);
         col.addView(footer);
 
@@ -374,7 +381,7 @@ public class MainActivity extends Activity {
             conn.setConnectTimeout(6000);
             conn.setReadTimeout(6000);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.2.0 (Android)");
+            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.3.0 (Android)");
             if (conn.getResponseCode() != 200) return null;
             try (InputStream in = conn.getInputStream();
                  BufferedReader reader = new BufferedReader(
@@ -455,6 +462,13 @@ public class MainActivity extends Activity {
         rankingCol.addView(text("Carregando jogadores...",14,MUTED,false,Gravity.CENTER));
         return v;
     }
+    private View buildOrgs(){
+        orgsCol=new LinearLayout(this);
+        View v=scrollCol(orgsCol);
+        orgsCol.addView(text("🏴 ORGANIZAÇÕES",24,GREEN,true,Gravity.CENTER));
+        orgsCol.addView(text("Carregando organizações...",14,MUTED,false,Gravity.CENTER));
+        return v;
+    }
     private View buildEventos(){
         eventosCol=new LinearLayout(this);
         View v=scrollCol(eventosCol);
@@ -507,6 +521,7 @@ public class MainActivity extends Activity {
         }
         Button jogar=button("▶  JOGAR AGORA",GREEN_DARK,Color.parseColor("#1A0D00"),18);
         jogar.setOnClickListener(v->play()); rankingCol.addView(jogar);
+        renderOrgs(json);
         eventosCol.removeAllViews();
         eventosCol.addView(text("🎉 EVENTOS",24,GREEN,true,Gravity.CENTER));
         TextView esub=text("Como funcionam os eventos do Nordeste",13,FAINT,false,Gravity.CENTER);
@@ -535,6 +550,191 @@ public class MainActivity extends Activity {
         }
         Button jogar2=button("▶  JOGAR AGORA",GREEN_DARK,Color.parseColor("#1A0D00"),18);
         jogar2.setOnClickListener(v->play()); eventosCol.addView(jogar2);
+    }
+
+    /** Aba ORGS: governamentais + facções (inclui org manual do painel,
+     *  sem Discord, igual às outras) vindas de /api/app (campo orgs). */
+    private void renderOrgs(JSONObject json){
+        orgsCol.removeAllViews();
+        orgsCol.addView(text("🏴 ORGANIZAÇÕES",24,GREEN,true,Gravity.CENTER));
+        TextView osub=text("Governo e facções • especialidade única por facção",13,FAINT,false,Gravity.CENTER);
+        osub.setPadding(0,dp(4),0,dp(16)); orgsCol.addView(osub);
+        JSONArray orgs=json!=null?json.optJSONArray("orgs"):null;
+        if(orgs==null&&json!=null) orgs=json.optJSONArray("organizacoes");
+        java.util.List<JSONObject> govs=new java.util.ArrayList<>();
+        java.util.List<JSONObject> faccoes=new java.util.ArrayList<>();
+        if(orgs!=null) for(int i=0;i<orgs.length();i++){
+            JSONObject o=orgs.optJSONObject(i); if(o==null) continue;
+            String nome=firstString(o,"nome","org_nome"); if(nome.isEmpty()) continue;
+            String tipo=o.optString("tipo","").toLowerCase();
+            if(tipo.contains("gov")) govs.add(o); else faccoes.add(o);
+        }
+        if(govs.isEmpty()&&faccoes.isEmpty()){
+            orgsCol.addView(infoCard("Ainda sem organizações",
+                "As organizações aparecem aqui quando o servidor reportar. "
+                + "Quer criar a sua facção? Veja abaixo como funciona."));
+        }
+        if(!govs.isEmpty()){
+            orgsCol.addView(sectionTitle("🏛️ GOVERNAMENTAIS"));
+            for(JSONObject o:govs) orgsCol.addView(orgCard(o,"🏛️"));
+        }
+        if(!faccoes.isEmpty()){
+            orgsCol.addView(sectionTitle("🏴 FACÇÕES DOS PLAYERS"));
+            for(JSONObject o:faccoes) orgsCol.addView(orgCard(o,"🏴"));
+        }
+        orgsCol.addView(sectionTitle("➕ COMO CRIAR / LIDERAR"));
+        orgsCol.addView(infoCard("🏴 Criar sua facção",
+            "No Discord oficial, use /faccao criar e preencha o formulário sério "
+            + "(nome, TAG, cor, especialidade única obrigatória — Armas, Tráfico, "
+            + "Desmanche, Assaltos, Contrabando, Lavagem de dinheiro... — história, "
+            + "objetivo e no mínimo 3 membros iniciais além de você). Se a "
+            + "especialidade já tiver dona, o bot avisa e bloqueia. "
+            + "A staff analisa e aprova — nunca é automático. Aprovado: cargo e canal "
+            + "privado no Discord, tag no jogo e /base para criar a base onde escolher."));
+        orgsCol.addView(infoCard("🏛️ Liderar uma governamental",
+            "No Discord, /gov lider ou /gov sublider e escolha a organização "
+            + "(polícia, SAMU, bombeiros, prefeitura...). Responda às perguntas dela "
+            + "e aguarde a decisão da staff."));
+        Button discord=button("💬 ABRIR DISCORD OFICIAL",GREEN_DARK,Color.parseColor("#1A0D00"),16);
+        discord.setOnClickListener(v->openUrl("https://discord.gg/jWdAKjeYv"));
+        orgsCol.addView(discord);
+        Button jogar3=button("▶  JOGAR AGORA",GREEN_DARK,Color.parseColor("#1A0D00"),18);
+        jogar3.setOnClickListener(v->play()); orgsCol.addView(jogar3);
+    }
+    private LinearLayout orgCard(JSONObject o,String emoji){
+        String nome=firstString(o,"nome","org_nome");
+        String tag=o.optString("tag","").trim();
+        String lider=firstString(o,"lider","lider_nick");
+        int membros=o.optInt("membros",o.optInt("membros_total",o.optInt("total_membros",0)));
+        boolean base=o.optBoolean("base",o.optBoolean("tem_base",false))
+            || (o.opt("base") instanceof JSONObject)
+            || (o.has("base_x")&&!o.isNull("base_x"));
+        String titulo=emoji+" "+(tag.isEmpty()?"":"["+tag+"] ")+nome;
+        StringBuilder corpo=new StringBuilder();
+        corpo.append(lider.isEmpty()?"Sem líder no momento":"👑 Líder: "+lider);
+        if(membros>0) corpo.append("\n👥 ").append(membros).append(" membro(s)");
+        if(base) corpo.append("\n🏠 Base criada");
+        // Registro da org (backend v12): só mostra o que a API trouxer.
+        String especialidade=textoEspecialidadeOrg(o);
+        if(!especialidade.isEmpty()) corpo.append("\n").append(especialidade);
+        String risco=textoRiscoOrg(o);
+        if(!risco.isEmpty()) corpo.append("\n").append(risco);
+        String atividade=textoAtividadeOrg(o);
+        if(!atividade.isEmpty()) corpo.append("\n").append(atividade);
+        LinearLayout c=card();
+        TextView tit=text(titulo,16,corOrg(o),true,Gravity.START);
+        c.addView(tit);
+        TextView b=text(corpo.toString(),14,MUTED,false,Gravity.START);
+        b.setPadding(0,dp(6),0,0); c.addView(b);
+        return c;
+    }
+
+    private String semAcentoLower(String texto){
+        return Normalizer.normalize(texto==null?"":texto,Normalizer.Form.NFD)
+            .replaceAll("\\p{M}","").toLowerCase();
+    }
+    /** Especialidade única da facção (texto do backend ou objeto). */
+    private String textoEspecialidadeOrg(JSONObject o){
+        String esp="";
+        Object bruto=o.opt("especialidade");
+        if(bruto instanceof JSONObject){
+            JSONObject e=(JSONObject)bruto;
+            esp=firstString(e,"rotulo","nome","backend","slug","especialidade");
+        } else if(bruto instanceof String){
+            esp=((String)bruto).trim();
+        }
+        if(esp.isEmpty()||"null".equals(esp)) esp=firstString(o,"especializacao");
+        if(esp.isEmpty()) return "";
+        String chave=semAcentoLower(esp);
+        String emoji="🎯";
+        if(chave.contains("arma")) emoji="🔫";
+        else if(chave.contains("trafico")||chave.contains("droga")) emoji="💊";
+        else if(chave.contains("desmanche")) emoji="🔧";
+        else if(chave.contains("assalto")) emoji="🥷";
+        else if(chave.contains("contrabando")) emoji="📦";
+        else if(chave.contains("lavagem")) emoji="🧺";
+        else if(chave.contains("sequestro")) emoji="🎭";
+        else if(chave.contains("protecao")||chave.contains("extorsao")) emoji="🛡️";
+        else if(chave.contains("falsifica")) emoji="🪪";
+        else if(chave.contains("jogo")||chave.contains("aposta")) emoji="🎲";
+        else if(chave.contains("corrida")) emoji="🏎️";
+        else if(chave.contains("roubo de veiculo")) emoji="🚗";
+        else if(chave.contains("hacker")) emoji="💻";
+        else if(chave.contains("motoclube")) emoji="🏍️";
+        return emoji+" Especialidade: "+esp;
+    }
+    /** Risco do backend v12: {nivel:0-5, rotulo}; "Sem risco" some. */
+    private String textoRiscoOrg(JSONObject o){
+        Object bruto=o.opt("risco");
+        String rotulo=""; int nivel=-1;
+        if(bruto instanceof JSONObject){
+            JSONObject r=(JSONObject)bruto;
+            rotulo=firstString(r,"rotulo","texto");
+            nivel=r.optInt("nivel",-1);
+            if(rotulo.isEmpty()&&nivel>=0){
+                String[] rotulos={"Sem risco","Baixo","Moderado","Alto","Muito alto","Crítico"};
+                rotulo=rotulos[Math.min(nivel,5)];
+            }
+        } else if(bruto instanceof String){
+            rotulo=((String)bruto).trim();
+        } else if(bruto instanceof Number){
+            nivel=((Number)bruto).intValue();
+            String[] rotulos={"Sem risco","Baixo","Moderado","Alto","Muito alto","Crítico"};
+            if(nivel>=0) rotulo=rotulos[Math.min(nivel,5)];
+        }
+        if(rotulo.isEmpty()||"null".equals(rotulo)
+            ||semAcentoLower(rotulo).startsWith("sem risco")) return "";
+        String emoji=nivel>=4?"🔴":nivel==3?"🟠":nivel==2?"🟡":nivel>=0?"🟢":"⚠️";
+        return emoji+" Risco: "+rotulo+(nivel>=0?" (nível "+nivel+"/5)":"");
+    }
+    /** Atividade do backend v12: {ultima_atividade, membros_online}. */
+    private String textoAtividadeOrg(JSONObject o){
+        Object bruto=o.opt("atividade");
+        String ultima=""; int online=0;
+        if(bruto instanceof JSONObject){
+            JSONObject a=(JSONObject)bruto;
+            ultima=firstString(a,"ultima_atividade","ultima","atualizado_em");
+            online=a.optInt("membros_online",a.optInt("online",0));
+            if(ultima.isEmpty()){
+                String texto=firstString(a,"descricao","resumo","texto","nivel");
+                if(!texto.isEmpty()&&online<=0) return "📈 "+texto;
+                ultima=texto;
+            }
+        } else if(bruto instanceof String){
+            ultima=((String)bruto).trim();
+        }
+        if(ultima.isEmpty()) ultima=firstString(o,"ultima_atividade");
+        StringBuilder sb=new StringBuilder();
+        if(online>0) sb.append("🟢 ").append(online).append(" online");
+        if(!ultima.isEmpty()&&!"null".equals(ultima)){
+            if(sb.length()>0) sb.append(" • ");
+            sb.append("📈 ");
+            // ISO 2026-12-28T10:00... -> 28/12 10:00
+            if(ultima.length()>=16&&ultima.charAt(4)=='-'&&ultima.charAt(7)=='-'){
+                sb.append("última atividade ")
+                  .append(ultima.substring(8,10)).append("/")
+                  .append(ultima.substring(5,7)).append(" ")
+                  .append(ultima.substring(11,16));
+            } else sb.append(ultima);
+        }
+        return sb.toString();
+    }
+    /** Cor da org: "#RRGGBB" ou decimal; sem cor válida usa o laranja. */
+    private int corOrg(JSONObject o){
+        try{
+            Object cor=o.opt("cor");
+            if(cor instanceof Number){
+                int v=((Number)cor).intValue();
+                if(v>0) return Color.rgb((v>>16)&0xFF,(v>>8)&0xFF,v&0xFF);
+            } else if(cor instanceof String){
+                String s=((String)cor).trim();
+                if(s.matches("#?[0-9a-fA-F]{6}"))
+                    return Color.parseColor(s.startsWith("#")?s:"#"+s);
+            }
+            int dec=o.optInt("cor_decimal",0);
+            if(dec>0) return Color.rgb((dec>>16)&0xFF,(dec>>8)&0xFF,dec&0xFF);
+        }catch(Exception ignored){}
+        return GREEN;
     }
 
     // --------------------------------------------------------------- webview

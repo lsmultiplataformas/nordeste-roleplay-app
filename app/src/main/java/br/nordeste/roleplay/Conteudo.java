@@ -17,6 +17,11 @@ public final class Conteudo {
                             + "com o ReSA Multiplayer já no servidor certo."
             },
             {
+                    "Nova aba ORGS: crie sua facção!",
+                    "Veja governo e facções na aba ORGS. Para criar a sua, use "
+                            + "/faccao criar no Discord oficial (aprovação da staff)."
+            },
+            {
                     "Ranking, missões e eventos no app!",
                     "Agora você acessa a LOJA direto pela aba aqui embaixo, "
                             + "sem precisar abrir o navegador."
