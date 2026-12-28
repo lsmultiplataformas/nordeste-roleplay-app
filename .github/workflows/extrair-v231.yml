@@ -24,12 +24,17 @@ jobs:
           echo "Origem: $SRC"
           ls -la "$SRC"
           cp -a "$SRC"/. .
+          echo "=== Diff do build-apk.yml vindo do ZIP ==="
+          git diff -- .github/workflows/build-apk.yml || true
+          echo "=== Fim do diff ==="
+          git checkout HEAD -- .github/workflows/build-apk.yml
           rm -f nordeste-launcher-v2.3.1.zip .github/workflows/extrair-v231.yml
-          ls -la
+          git status --short
       - name: Commitar extracao
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          git diff --cached --stat
           git commit -m "Publica app v2.3.1 extraido do ZIP [skip ci]"
           git push
