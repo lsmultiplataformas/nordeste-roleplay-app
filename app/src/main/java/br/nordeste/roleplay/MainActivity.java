@@ -43,7 +43,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 
 /**
- * Nordeste RolePlay v2.3.0
+ * Nordeste RolePlay v2.3.1
  * Abas visíveis: INÍCIO (status do servidor + notícias/regras + JOGAR)
  *       e LOJA (WebView). Área restrita só surge na barra, neste aparelho,
  *       depois do gesto secreto; continua com login por senha.
@@ -267,7 +267,7 @@ public class MainActivity extends Activity {
         }
         col.addView(rules);
 
-        TextView footer = text("Desenvolvido por LeoSena  •  v2.3.0", 12, FAINT, false, Gravity.CENTER);
+        TextView footer = text("Desenvolvido por LeoSena  •  v2.3.1", 12, FAINT, false, Gravity.CENTER);
         footer.setPadding(0, dp(24), 0, 0);
         col.addView(footer);
 
@@ -381,7 +381,7 @@ public class MainActivity extends Activity {
             conn.setConnectTimeout(6000);
             conn.setReadTimeout(6000);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.3.0 (Android)");
+            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.3.1 (Android)");
             if (conn.getResponseCode() != 200) return null;
             try (InputStream in = conn.getInputStream();
                  BufferedReader reader = new BufferedReader(
@@ -566,7 +566,7 @@ public class MainActivity extends Activity {
         if(orgs!=null) for(int i=0;i<orgs.length();i++){
             JSONObject o=orgs.optJSONObject(i); if(o==null) continue;
             String nome=firstString(o,"nome","org_nome"); if(nome.isEmpty()) continue;
-            String tipo=o.optString("tipo","").toLowerCase();
+            String tipo=firstString(o,"tipo").toLowerCase();
             if(tipo.contains("gov")) govs.add(o); else faccoes.add(o);
         }
         if(govs.isEmpty()&&faccoes.isEmpty()){
@@ -603,7 +603,7 @@ public class MainActivity extends Activity {
     }
     private LinearLayout orgCard(JSONObject o,String emoji){
         String nome=firstString(o,"nome","org_nome");
-        String tag=o.optString("tag","").trim();
+        String tag=firstString(o,"tag"); // firstString ignora JSON null ("null")
         String lider=firstString(o,"lider","lider_nick");
         int membros=o.optInt("membros",o.optInt("membros_total",o.optInt("total_membros",0)));
         boolean base=o.optBoolean("base",o.optBoolean("tem_base",false))
