@@ -28,24 +28,23 @@ jobs:
         run: |
           APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
           echo "APK gerado: $APK"
-          cp "$APK" NordesteRolePlay-2.3.0.apk
+          cp "$APK" NordesteRolePlay-2.3.1.apk
       - name: Publicar artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nordeste-roleplay-v2.3.0
-          path: NordesteRolePlay-2.3.0.apk
-      - name: Publicar release v2.3.0
+          name: nordeste-roleplay-v2.3.1
+          path: NordesteRolePlay-2.3.1.apk
+      - name: Publicar release v2.3.1
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.3.0
-          name: Nordeste RolePlay v2.3.0
+          tag_name: v2.3.1
+          name: Nordeste RolePlay v2.3.1
           body: |
             Launcher Android do Nordeste RolePlay (SA-MP/open.mp).
-
-            Novidades da v2.3.0:
-            - Orgs de players: criar faccao pelo app (tag, cor, especialidade, lider e membros) com aprovacao da equipe
-            - Catalogo de orgs com cofre, saldo, nivel de risco e membros online
-            - Formularios de lideranca gov e sublideranca
-            - Login, registro e whitelist pelo app
-            - Feed de noticias, ranking, perfil e estatisticas do servidor em tempo real
-          files: NordesteRolePlay-2.3.0.apk
+            Novidades da v2.3.1:
+            - Correcao: orgs sem tag nao mostram mais [null] no catalogo
+            - Link do Discord oficial atualizado
+            - Orgs de players com tag, cor, especialidade, lider e membros
+            - Catalogo de orgs, formularios de lideranca e whitelist pelo app
+            - Feed de noticias, ranking, perfil e estatisticas em tempo real
+          files: NordesteRolePlay-2.3.1.apk
