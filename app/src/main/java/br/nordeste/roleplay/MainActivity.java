@@ -31,6 +31,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -41,7 +42,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Nordeste RolePlay v2.1.0
+ * Nordeste RolePlay v2.2.0
  * Abas visíveis: INÍCIO (status do servidor + notícias/regras + JOGAR)
  *       e LOJA (WebView). Área restrita só surge na barra, neste aparelho,
  *       depois do gesto secreto; continua com login por senha.
@@ -71,10 +72,16 @@ public class MainActivity extends Activity {
 
     private static final int TAB_HOME = 0;
     private static final int TAB_LOJA = 1;
-    private static final int TAB_PAINEL = 2;
+    private static final int TAB_RANKING = 2;
+    private static final int TAB_EVENTOS = 3;
+    private static final int TAB_PAINEL = 4;
 
     private int currentTab = TAB_HOME;
     private View homeView;
+    private LinearLayout rankingCol;
+    private LinearLayout eventosCol;
+    private View rankingView;
+    private View eventosView;
     private WebTab lojaTab;
     private WebTab painelTab;
     private Button[] tabButtons;
@@ -100,9 +107,13 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         homeView = buildHome();
+        rankingView = buildRanking();
+        eventosView = buildEventos();
         lojaTab = new WebTab(LOJA_URL);
         painelTab = new WebTab(PAINEL_URL);
         content.addView(homeView);
+        content.addView(rankingView);
+        content.addView(eventosView);
         content.addView(lojaTab.root);
         content.addView(painelTab.root);
         root.addView(content);
@@ -121,13 +132,13 @@ public class MainActivity extends Activity {
         bar.setBackgroundColor(Color.parseColor("#120B06"));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
 
-        String[] labels = {"⌂  INÍCIO", "★  LOJA", "⚙  PAINEL"};
-        tabButtons = new Button[3];
-        for (int i = 0; i < 3; i++) {
+        String[] labels = {"⌂ INÍCIO", "★ LOJA", "🏆 RANK", "🎉 EVENTOS", "⚙ PAINEL"};
+        tabButtons = new Button[5];
+        for (int i = 0; i < 5; i++) {
             final int tab = i;
             Button b = new Button(this);
             b.setText(labels[i]);
-            b.setTextSize(15);
+            b.setTextSize(11);
             b.setTypeface(Typeface.DEFAULT_BOLD);
             b.setAllCaps(false);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
@@ -144,6 +155,9 @@ public class MainActivity extends Activity {
     private void showTab(int tab) {
         currentTab = tab;
         homeView.setVisibility(tab == TAB_HOME ? View.VISIBLE : View.GONE);
+        rankingView.setVisibility(tab == TAB_RANKING ? View.VISIBLE : View.GONE);
+        eventosView.setVisibility(tab == TAB_EVENTOS ? View.VISIBLE : View.GONE);
+        if (tab == TAB_RANKING || tab == TAB_EVENTOS) refreshAppData();
         lojaTab.root.setVisibility(tab == TAB_LOJA ? View.VISIBLE : View.GONE);
         painelTab.root.setVisibility(tab == TAB_PAINEL ? View.VISIBLE : View.GONE);
         if (tab == TAB_LOJA) lojaTab.ensureLoaded();
@@ -246,7 +260,7 @@ public class MainActivity extends Activity {
         }
         col.addView(rules);
 
-        TextView footer = text("Desenvolvido por LeoSena  •  v2.1.0", 12, FAINT, false, Gravity.CENTER);
+        TextView footer = text("Desenvolvido por LeoSena  •  v2.2.0", 12, FAINT, false, Gravity.CENTER);
         footer.setPadding(0, dp(24), 0, 0);
         col.addView(footer);
 
@@ -360,7 +374,7 @@ public class MainActivity extends Activity {
             conn.setConnectTimeout(6000);
             conn.setReadTimeout(6000);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.1.0 (Android)");
+            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.2.0 (Android)");
             if (conn.getResponseCode() != 200) return null;
             try (InputStream in = conn.getInputStream();
                  BufferedReader reader = new BufferedReader(
@@ -426,6 +440,101 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "Não foi possível abrir. IP: " + SERVER, Toast.LENGTH_LONG).show();
         }
+    }
+
+    // ------------------------------------------------ ranking/missoes/eventos
+    private View scrollCol(LinearLayout col){
+        ScrollView sc=new ScrollView(this); sc.setBackgroundColor(BG);
+        col.setOrientation(LinearLayout.VERTICAL); col.setPadding(dp(20),dp(28),dp(20),dp(28));
+        sc.addView(col); return sc;
+    }
+    private View buildRanking(){
+        rankingCol=new LinearLayout(this);
+        View v=scrollCol(rankingCol);
+        rankingCol.addView(text("🏆 RANKING",24,GREEN,true,Gravity.CENTER));
+        rankingCol.addView(text("Carregando jogadores...",14,MUTED,false,Gravity.CENTER));
+        return v;
+    }
+    private View buildEventos(){
+        eventosCol=new LinearLayout(this);
+        View v=scrollCol(eventosCol);
+        eventosCol.addView(text("🎉 EVENTOS",24,GREEN,true,Gravity.CENTER));
+        eventosCol.addView(text("Carregando eventos e missões...",14,MUTED,false,Gravity.CENTER));
+        return v;
+    }
+    private boolean appLoading=false;
+    private void refreshAppData(){
+        if(appLoading) return; appLoading=true;
+        new Thread(()->{
+            String body=httpGet("https://nordeste-roleplay.vercel.app/api/app");
+            runOnUiThread(()->{ appLoading=false; renderAppData(body); });
+        }).start();
+    }
+    private LinearLayout infoCard(String titulo,String corpo){
+        LinearLayout c=card();
+        c.addView(text(titulo,16,GREEN,true,Gravity.START));
+        TextView b=text(corpo,14,MUTED,false,Gravity.START); b.setPadding(0,dp(6),0,0); c.addView(b);
+        return c;
+    }
+    private void renderAppData(String body){
+        JSONObject json=null;
+        try{ if(body!=null) json=new JSONObject(body); }catch(Exception ignored){}
+        rankingCol.removeAllViews();
+        rankingCol.addView(text("🏆 RANKING",24,GREEN,true,Gravity.CENTER));
+        TextView sub=text("Top jogadores por nível",13,FAINT,false,Gravity.CENTER);
+        sub.setPadding(0,dp(4),0,dp(16)); rankingCol.addView(sub);
+        JSONArray ranking=json!=null?json.optJSONArray("ranking"):null;
+        if(ranking==null||ranking.length()==0){
+            rankingCol.addView(infoCard("Ainda sem ranking","Entre no servidor e jogue para aparecer aqui. O ranking atualiza sozinho."));
+        } else {
+            String[] medal={"🥇","🥈","🥉"};
+            for(int i=0;i<ranking.length();i++){
+                JSONObject j=ranking.optJSONObject(i); if(j==null) continue;
+                String pos=i<3?medal[i]:((i+1)+"º");
+                String online=j.optBoolean("online")?"  🟢 online":"";
+                rankingCol.addView(infoCard(pos+"  "+j.optString("nick","Jogador"),
+                    "Nível "+j.optInt("nivel",0)+(j.optInt("vip",0)>0?"  •  ⭐ VIP":"")+online));
+            }
+        }
+        rankingCol.addView(sectionTitle("🎯 MISSÕES DIÁRIAS"));
+        JSONArray missoes=json!=null?json.optJSONArray("missoes"):null;
+        if(missoes==null||missoes.length()==0){
+            rankingCol.addView(infoCard("Missões de hoje","Trabalhe, participe de um evento e ajude um jogador novo. Volte amanhã para novas missões!"));
+        } else for(int i=0;i<missoes.length();i++){
+            JSONObject m=missoes.optJSONObject(i); if(m==null) continue;
+            rankingCol.addView(infoCard(m.optString("titulo","Missão"),
+                m.optString("descricao","")+"\n🎁 Recompensa: "+m.optString("recompensa","")));
+        }
+        Button jogar=button("▶  JOGAR AGORA",GREEN_DARK,Color.parseColor("#1A0D00"),18);
+        jogar.setOnClickListener(v->play()); rankingCol.addView(jogar);
+        eventosCol.removeAllViews();
+        eventosCol.addView(text("🎉 EVENTOS",24,GREEN,true,Gravity.CENTER));
+        TextView esub=text("Como funcionam os eventos do Nordeste",13,FAINT,false,Gravity.CENTER);
+        esub.setPadding(0,dp(4),0,dp(16)); eventosCol.addView(esub);
+        JSONArray proximos=json!=null?json.optJSONArray("eventos"):null;
+        if(proximos!=null&&proximos.length()>0){
+            eventosCol.addView(sectionTitle("📅 PRÓXIMOS EVENTOS"));
+            for(int i=0;i<proximos.length();i++){
+                JSONObject e=proximos.optJSONObject(i); if(e==null) continue;
+                String ini=e.optString("inicio","");
+                eventosCol.addView(infoCard(e.optString("titulo","Evento"),
+                    e.optString("descricao","")+"\n🕐 "+ini.replace("T"," ").substring(0,Math.min(16,ini.length()))));
+            }
+        }
+        eventosCol.addView(sectionTitle("❓ COMO PARTICIPAR"));
+        JSONArray info=json!=null?json.optJSONArray("eventos_info"):null;
+        if(info==null||info.length()==0){
+            eventosCol.addView(infoCard("🏁 Corrida / 🙈 Esconde-Esconde / 🚗 Bate-Bate / 🔫 Mata-Mata",
+                "Quando a staff abrir um evento, digite /evento no jogo para entrar.\n🎁 Prêmios em dinheiro e respeito."));
+            eventosCol.addView(infoCard("⚔️ Guerra de Território",
+                "Organizações disputam territórios. Só membros das organizações envolvidas participam."));
+        } else for(int i=0;i<info.length();i++){
+            JSONObject e=info.optJSONObject(i); if(e==null) continue;
+            eventosCol.addView(infoCard(e.optString("titulo","Evento"),
+                "🕐 Quando: "+e.optString("quando","")+"\n▶ Como entrar: "+e.optString("como","")+"\n🎁 Prêmio: "+e.optString("premio","")));
+        }
+        Button jogar2=button("▶  JOGAR AGORA",GREEN_DARK,Color.parseColor("#1A0D00"),18);
+        jogar2.setOnClickListener(v->play()); eventosCol.addView(jogar2);
     }
 
     // --------------------------------------------------------------- webview

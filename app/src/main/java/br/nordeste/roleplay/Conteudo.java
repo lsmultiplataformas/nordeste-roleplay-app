@@ -17,8 +17,8 @@ public final class Conteudo {
                             + "com o ReSA Multiplayer já no servidor certo."
             },
             {
-                    "Loja dentro do app",
-"                    Agora você acessa a LOJA direto pela aba aqui embaixo, "
+                    "Ranking, missões e eventos no app!",
+                    "Agora você acessa a LOJA direto pela aba aqui embaixo, "
                             + "sem precisar abrir o navegador."
             },
             {
