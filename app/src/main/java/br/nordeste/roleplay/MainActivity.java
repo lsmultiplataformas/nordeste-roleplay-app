@@ -596,7 +596,7 @@ public class MainActivity extends Activity {
             + "(polícia, SAMU, bombeiros, prefeitura...). Responda às perguntas dela "
             + "e aguarde a decisão da staff."));
         Button discord=button("💬 ABRIR DISCORD OFICIAL",GREEN_DARK,Color.parseColor("#1A0D00"),16);
-        discord.setOnClickListener(v->openUrl("https://discord.gg/jWdAKjeYv"));
+        discord.setOnClickListener(v->openUrl("https://discord.gg/FQd7NThRRt"));
         orgsCol.addView(discord);
         Button jogar3=button("▶  JOGAR AGORA",GREEN_DARK,Color.parseColor("#1A0D00"),18);
         jogar3.setOnClickListener(v->play()); orgsCol.addView(jogar3);
