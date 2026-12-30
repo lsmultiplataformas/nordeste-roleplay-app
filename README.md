@@ -1,4 +1,4 @@
-# Nordeste RolePlay — App Android v2.3.1
+# Nordeste RolePlay — App Android v2.4.2
 
 App oficial do servidor Nordeste RolePlay (179.198.105.167:7714), logo oficial
 laranja/amarelo sobre preto, botoes em grade personalizada na tela inicial,
@@ -14,6 +14,13 @@ com duas abas embaixo:
   copia o IP.
 - **LOJA** — WebView para `https://nordeste-roleplay.vercel.app/loja`.
 - **RANK / EVENTOS** — ranking, missões diárias e eventos via `/api/app`.
+- **IMOVEIS** (v2.4.2) — vitrine das casas à venda por faixa
+  (Popular/Média/Luxo/Mansão, com filtro), lendo o campo `imoveis`/`casas`
+  de `/api/app` e, se vier vazio/ausente, `/api/imoveis` (campos com nomes
+  alternativos: preco/valor, bairro/zona, id/id_item, interior, posicao).
+  Visita e compra são dentro do jogo, na imobiliária da praia de LS
+  (`/gps Imobiliaria`); o app não vende casa. Barra com 8 abas contando o
+  PAINEL secreto (7 visíveis para o player), nomes numa linha só.
 - **ORGS** (v2.3.1) — organizações governamentais e facções dos players
   (cor/TAG/líder/membros/base + **especialidade única, risco e atividade**
   quando a API trouxer, incluindo org manual criada no painel e org do
@@ -29,8 +36,8 @@ Nenhuma chave/segredo no APK: só endereços públicos. Login/senha da loja fica
 1. Suba esta pasta para o repositório `lsmultiplataformas/nordeste-roleplay-app`
    (push na branch principal já dispara o build).
 2. GitHub → aba **Actions** → **Build APK Nordeste RolePlay**.
-   - Push: gera o artefato `NordesteRolePlay-APK` com `NordesteRolePlay-2.3.1.apk`.
-   - **Run workflow** (manual): além do artefato, publica a Release `v2.3.1`
+   - Push: gera o artefato `NordesteRolePlay-APK` com `NordesteRolePlay-2.4.2.apk`.
+   - **Run workflow** (manual): além do artefato, publica a Release `v2.4.2`
      com o APK para baixar direto no celular.
 
 Local (se um dia tiver PC): JDK 17 + Gradle 8.7 + Android SDK 34,

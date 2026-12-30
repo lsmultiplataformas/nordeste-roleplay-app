@@ -17,6 +17,12 @@ public final class Conteudo {
                             + "com o ReSA Multiplayer já no servidor certo."
             },
             {
+                    "Nova aba IMOVEIS: casas à venda!",
+                    "Veja as casas por faixa (Popular, Média, Luxo e Mansão) na "
+                            + "aba IMOVEIS. Visita e compra são dentro do jogo, na "
+                            + "imobiliária da praia de LS: /gps Imobiliaria."
+            },
+            {
                     "Nova aba ORGS: crie sua facção!",
                     "Veja governo e facções na aba ORGS. Para criar a sua, use "
                             + "/faccao criar no Discord oficial (aprovação da staff)."

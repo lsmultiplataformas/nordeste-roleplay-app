@@ -43,7 +43,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 
 /**
- * Nordeste RolePlay v2.4.1
+ * Nordeste RolePlay v2.4.2
  * Abas visíveis: INÍCIO (status do servidor + notícias/regras + JOGAR)
  *       e LOJA (WebView). Área restrita só surge na barra, neste aparelho,
  *       depois do gesto secreto; continua com login por senha.
@@ -57,6 +57,8 @@ public class MainActivity extends Activity {
     private static final String STATUS_URL = "https://nordeste-roleplay.vercel.app/api/status";
     private static final String LOJA_URL = "https://nordeste-roleplay.vercel.app/loja";
     private static final String PAINEL_URL = "https://nordeste-roleplay.vercel.app/admin";
+    private static final String APP_URL = "https://nordeste-roleplay.vercel.app/api/app";
+    private static final String IMOVEIS_URL = "https://nordeste-roleplay.vercel.app/api/imoveis";
 
     // Identidade oficial: laranja/amarelo (por do sol) sobre preto.
     private static final int BG = Color.parseColor("#0A0705");
@@ -75,18 +77,21 @@ public class MainActivity extends Activity {
     private static final int TAB_LOJA = 1;
     private static final int TAB_RANKING = 2;
     private static final int TAB_ORGS = 3;
-    private static final int TAB_EVENTOS = 4;
-    private static final int TAB_BUGS = 5;
-    private static final int TAB_PAINEL = 6;
+    private static final int TAB_IMOVEIS = 4;
+    private static final int TAB_EVENTOS = 5;
+    private static final int TAB_BUGS = 6;
+    private static final int TAB_PAINEL = 7;
 
     private int currentTab = TAB_HOME;
     private View homeView;
     private LinearLayout rankingCol;
     private LinearLayout eventosCol;
     private LinearLayout orgsCol;
+    private LinearLayout imoveisCol;
     private View rankingView;
     private View eventosView;
     private View orgsView;
+    private View imoveisView;
     private View bugsView;
     private WebTab lojaTab;
     private WebTab painelTab;
@@ -115,6 +120,7 @@ public class MainActivity extends Activity {
         homeView = buildHome();
         rankingView = buildRanking();
         orgsView = buildOrgs();
+        imoveisView = buildImoveis();
         eventosView = buildEventos();
         bugsView = buildBugs();
         lojaTab = new WebTab(LOJA_URL);
@@ -122,6 +128,7 @@ public class MainActivity extends Activity {
         content.addView(homeView);
         content.addView(rankingView);
         content.addView(orgsView);
+        content.addView(imoveisView);
         content.addView(eventosView);
         content.addView(bugsView);
         content.addView(lojaTab.root);
@@ -140,26 +147,30 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setBackgroundColor(Color.parseColor("#120B06"));
-        bar.setPadding(dp(4), dp(8), dp(4), dp(8));
+        bar.setPadding(dp(2), dp(8), dp(2), dp(8));
 
-        // Ícone em cima, nome embaixo numa linha só: com 7 abas o nome
-        // ao lado do ícone quebrava no meio (INÍCI/O, LOJ/A, PAIN/EL).
-        String[] labels = {"⌂\nINÍCIO", "★\nLOJA", "🏆\nRANK", "🏴\nORGS", "🎉\nEVENTOS", "🐞\nBUGS", "⚙\nPAINEL"};
-        tabButtons = new Button[7];
-        for (int i = 0; i < 7; i++) {
+        // Ícone em cima, nome embaixo numa linha só: nome ao lado do ícone
+        // quebrava no meio (INÍCI/O, LOJ/A, PAIN/EL). Com IMOVEIS são 8
+        // abas (7 visíveis p/ player; PAINEL só neste aparelho), então
+        // fonte menor e margens mínimas p/ EVENTOS/IMOVEIS caberem inteiros.
+        String[] labels = {"⌂\nINÍCIO", "★\nLOJA", "🏆\nRANK", "🏴\nORGS", "🏠\nIMOVEIS", "🎉\nEVENTOS", "🐞\nBUGS", "⚙\nPAINEL"};
+        tabButtons = new Button[labels.length];
+        for (int i = 0; i < labels.length; i++) {
             final int tab = i;
             Button b = new Button(this);
             b.setText(labels[i]);
-            b.setTextSize(8);
+            b.setTextSize(7.5f);
             b.setTypeface(Typeface.DEFAULT_BOLD);
             b.setAllCaps(false);
             b.setMaxLines(2);
+            b.setEllipsize(null);
+            b.setLetterSpacing(0f);
             b.setIncludeFontPadding(false);
             b.setMinWidth(0);
             b.setMinimumWidth(0);
             b.setPadding(0, dp(4), 0, dp(4));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
-            lp.setMargins(dp(2), 0, dp(2), 0);
+            lp.setMargins(dp(1), 0, dp(1), 0);
             b.setLayoutParams(lp);
             b.setOnClickListener(v -> showTab(tab));
             if (i == TAB_PAINEL && !painelDesbloqueado) b.setVisibility(View.GONE);
@@ -174,6 +185,8 @@ public class MainActivity extends Activity {
         homeView.setVisibility(tab == TAB_HOME ? View.VISIBLE : View.GONE);
         rankingView.setVisibility(tab == TAB_RANKING ? View.VISIBLE : View.GONE);
         orgsView.setVisibility(tab == TAB_ORGS ? View.VISIBLE : View.GONE);
+        imoveisView.setVisibility(tab == TAB_IMOVEIS ? View.VISIBLE : View.GONE);
+        if (tab == TAB_IMOVEIS) refreshImoveis();
         eventosView.setVisibility(tab == TAB_EVENTOS ? View.VISIBLE : View.GONE);
         bugsView.setVisibility(tab == TAB_BUGS ? View.VISIBLE : View.GONE);
         if (tab == TAB_BUGS) refreshMeusBugs();
@@ -265,6 +278,11 @@ public class MainActivity extends Activity {
         grade3.addView(tile("🐞", "RELATAR BUG", "Achou um bug? Conta pra gente", v -> showTab(TAB_BUGS)));
         grade3.addView(tile("💬", "DISCORD", "Comunidade oficial", v -> openUrl("https://discord.gg/FQd7NThRRt")));
         col.addView(grade3);
+        LinearLayout grade4 = new LinearLayout(this);
+        grade4.setOrientation(LinearLayout.HORIZONTAL);
+        grade4.addView(tile("🏠", "IMOVEIS", "Casas à venda", v -> showTab(TAB_IMOVEIS)));
+        grade4.addView(tile("🎉", "EVENTOS", "Missões e eventos", v -> showTab(TAB_EVENTOS)));
+        col.addView(grade4);
 
         col.addView(sectionTitle("NOTÍCIAS"));
         for (String[] noticia : Conteudo.NOTICIAS) {
@@ -285,7 +303,7 @@ public class MainActivity extends Activity {
         }
         col.addView(rules);
 
-        TextView footer = text("Desenvolvido por LeoSena  •  v2.4.1", 12, FAINT, false, Gravity.CENTER);
+        TextView footer = text("Desenvolvido por LeoSena  •  v2.4.2", 12, FAINT, false, Gravity.CENTER);
         footer.setPadding(0, dp(24), 0, 0);
         col.addView(footer);
 
@@ -399,7 +417,7 @@ public class MainActivity extends Activity {
             conn.setConnectTimeout(6000);
             conn.setReadTimeout(6000);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.1 (Android)");
+            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.2 (Android)");
             if (conn.getResponseCode() != 200) return null;
             try (InputStream in = conn.getInputStream();
                  BufferedReader reader = new BufferedReader(
@@ -498,7 +516,7 @@ public class MainActivity extends Activity {
     private void refreshAppData(){
         if(appLoading) return; appLoading=true;
         new Thread(()->{
-            String body=httpGet("https://nordeste-roleplay.vercel.app/api/app");
+            String body=httpGet(APP_URL);
             runOnUiThread(()->{ appLoading=false; renderAppData(body); });
         }).start();
     }
@@ -755,6 +773,418 @@ public class MainActivity extends Activity {
         return GREEN;
     }
 
+    // ----------------------------------------------------------- imoveis
+    // Aba IMOVEIS (v2.4.2): vitrine das casas à venda. Visita e compra são
+    // DENTRO do jogo, na imobiliária da praia de LS (/gps Imobiliaria);
+    // o app não vende casa. Leitura defensiva (backend em evolução):
+    // 1º campo imoveis/casas de /api/app; se vier vazio/ausente, tenta
+    // /api/imoveis (array direto ou objeto). Campos com nomes alternativos
+    // (preco/valor, bairro/zona, id/id_item, interior, posicao/endereco,
+    // faixa/categoria; detalhes aninhado do reporte de gestão também vale).
+    private static final String[] FAIXAS = {"POPULAR", "MEDIA", "LUXO", "MANSAO"};
+    private static final String[] FAIXAS_ROTULO = {"Popular", "Média", "Luxo", "Mansão"};
+    private java.util.List<Casa> imoveisCache = null; // null = ainda não carregou
+    private boolean imoveisLoading = false;
+    private boolean imoveisErro = false;
+    private String filtroFaixa = "TODAS";
+
+    private static class Casa {
+        String id = "?";
+        String nome = "";
+        long preco = 0;
+        String bairro = "";
+        String zona = "";
+        String interior = "";
+        String posicao = "";
+        String faixa = ""; // POPULAR/MEDIA/LUXO/MANSAO ou "" (só em TODAS)
+    }
+
+    private View buildImoveis() {
+        imoveisCol = new LinearLayout(this);
+        View v = scrollCol(imoveisCol);
+        renderImoveis();
+        return v;
+    }
+
+    /** Atualiza toda vez que a aba abre (mantém a lista anterior na tela). */
+    private void refreshImoveis() {
+        if (imoveisLoading) { renderImoveis(); return; }
+        imoveisLoading = true;
+        renderImoveis();
+        new Thread(() -> {
+            java.util.List<Casa> doApp = extrairCasas(httpGet(APP_URL));
+            java.util.List<Casa> resultado = null;
+            boolean erro = false;
+            if (doApp != null && !doApp.isEmpty()) {
+                resultado = doApp;
+            } else {
+                java.util.List<Casa> doFallback = extrairCasas(httpGet(IMOVEIS_URL));
+                if (doFallback != null && !doFallback.isEmpty()) resultado = doFallback;
+                else if (doApp != null || doFallback != null) resultado = new java.util.ArrayList<>();
+                else erro = true; // nenhuma rota respondeu com catálogo
+            }
+            final java.util.List<Casa> fim = resultado;
+            final boolean erroFim = erro;
+            runOnUiThread(() -> {
+                imoveisLoading = false;
+                if (isFinishing() || isDestroyed()) return;
+                if (fim != null) { imoveisCache = fim; imoveisErro = false; }
+                else imoveisErro = erroFim;
+                renderImoveis();
+            });
+        }).start();
+    }
+
+    private void renderImoveis() {
+        if (imoveisCol == null) return;
+        imoveisCol.removeAllViews();
+        imoveisCol.addView(text("🏠 IMÓVEIS", 24, GREEN, true, Gravity.CENTER));
+        TextView sub = text("Casas à venda no Nordeste RolePlay", 13, FAINT, false, Gravity.CENTER);
+        sub.setPadding(0, dp(4), 0, dp(16));
+        imoveisCol.addView(sub);
+        imoveisCol.addView(infoCard("🏖️ Como visitar e comprar",
+                "Aqui no app é só a vitrine. Para visitar e comprar, entre no jogo "
+                + "e vá à imobiliária da praia de Los Santos: digite /gps Imobiliaria. "
+                + "A compra é feita dentro do jogo, com o dinheiro do seu personagem "
+                + "— não é pelo app."));
+        // Filtro por faixa.
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        String[] valores = {"TODAS", "POPULAR", "MEDIA", "LUXO", "MANSAO"};
+        String[] rotulos = {"TODAS", "POPULAR", "MÉDIA", "LUXO", "MANSÃO"};
+        for (int i = 0; i < valores.length; i++) {
+            final String valor = valores[i];
+            boolean sel = valor.equals(filtroFaixa);
+            Button chip = new Button(this);
+            chip.setText(rotulos[i]);
+            chip.setTextSize(9);
+            chip.setTypeface(Typeface.DEFAULT_BOLD);
+            chip.setAllCaps(false);
+            chip.setMaxLines(1);
+            chip.setEllipsize(null);
+            chip.setMinWidth(0);
+            chip.setMinimumWidth(0);
+            chip.setPadding(0, 0, 0, 0);
+            chip.setTextColor(sel ? Color.parseColor("#1A0D00") : MUTED);
+            chip.setBackground(rounded(sel ? GREEN_DARK : CARD, dp(12)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(10));
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> { filtroFaixa = valor; renderImoveis(); });
+            chips.addView(chip);
+        }
+        imoveisCol.addView(chips);
+
+        if (imoveisLoading && imoveisCache == null) {
+            imoveisCol.addView(infoCard("Carregando casas...",
+                    "Consultando o catálogo da imobiliária. Um instante."));
+        } else if (imoveisCache == null || (imoveisErro && imoveisCache.isEmpty())) {
+            imoveisCol.addView(infoCard("⚠️ Não consegui carregar as casas",
+                    "Pode ser a conexão ou o catálogo ainda sendo atualizado no "
+                    + "servidor. Toque em ATUALIZAR CASAS para tentar de novo — "
+                    + "ou entre no jogo e veja direto na imobiliária (/gps Imobiliaria)."));
+        } else {
+            if (imoveisLoading) {
+                TextView st = text("Atualizando a lista...", 12, FAINT, false, Gravity.CENTER);
+                st.setPadding(0, 0, 0, dp(10));
+                imoveisCol.addView(st);
+            } else if (imoveisErro) {
+                TextView st = text("⚠️ Não consegui atualizar agora — mostrando a última lista.",
+                        12, YELLOW, false, Gravity.CENTER);
+                st.setPadding(0, 0, 0, dp(10));
+                imoveisCol.addView(st);
+            }
+            java.util.List<Casa> visiveis = new java.util.ArrayList<>();
+            for (Casa c : imoveisCache)
+                if ("TODAS".equals(filtroFaixa) || filtroFaixa.equals(c.faixa)) visiveis.add(c);
+            if (imoveisCache.isEmpty()) {
+                imoveisCol.addView(infoCard("Nenhuma casa à venda agora",
+                        "O catálogo está vazio no momento. Novas casas aparecem aqui "
+                        + "assim que a imobiliária liberar — ou confira no jogo com "
+                        + "/gps Imobiliaria."));
+            } else if (visiveis.isEmpty()) {
+                imoveisCol.addView(infoCard("Nenhuma casa nesta faixa",
+                        "Não há casa " + rotuloFaixa(filtroFaixa).toLowerCase()
+                        + " à venda agora. Toque em TODAS para ver o catálogo inteiro."));
+            } else {
+                for (int f = 0; f < FAIXAS.length; f++) {
+                    java.util.List<Casa> daFaixa = new java.util.ArrayList<>();
+                    for (Casa c : visiveis) if (FAIXAS[f].equals(c.faixa)) daFaixa.add(c);
+                    if (daFaixa.isEmpty()) continue;
+                    imoveisCol.addView(sectionTitle(emojiFaixa(FAIXAS[f]) + " "
+                            + FAIXAS_ROTULO[f].toUpperCase() + " (" + daFaixa.size() + ")"));
+                    for (Casa c : daFaixa) imoveisCol.addView(casaCard(c));
+                }
+                java.util.List<Casa> semFaixa = new java.util.ArrayList<>();
+                for (Casa c : visiveis) if (c.faixa.isEmpty()) semFaixa.add(c);
+                if (!semFaixa.isEmpty()) {
+                    imoveisCol.addView(sectionTitle("🏠 OUTRAS (" + semFaixa.size() + ")"));
+                    for (Casa c : semFaixa) imoveisCol.addView(casaCard(c));
+                }
+            }
+        }
+        Button atualizar = button("🔄 ATUALIZAR CASAS", CARD, GREEN, 14);
+        atualizar.setOnClickListener(v -> refreshImoveis());
+        imoveisCol.addView(atualizar);
+        Button jogar = button("▶  JOGAR AGORA", GREEN_DARK, Color.parseColor("#1A0D00"), 18);
+        jogar.setOnClickListener(v -> play());
+        imoveisCol.addView(jogar);
+    }
+
+    private LinearLayout casaCard(Casa c) {
+        String titulo = "🏠 Casa #" + c.id
+                + (c.faixa.isEmpty() ? "" : "  •  " + rotuloFaixa(c.faixa));
+        StringBuilder corpo = new StringBuilder();
+        if (!c.nome.isEmpty()) corpo.append(c.nome).append("\n");
+        corpo.append(c.preco > 0
+                ? "💰 R$ " + String.format(new java.util.Locale("pt", "BR"), "%,d", c.preco)
+                        + " (dinheiro do jogo)"
+                : "💰 Preço na imobiliária, dentro do jogo");
+        String local = c.bairro;
+        if (!c.zona.isEmpty()) local = local.isEmpty() ? c.zona : local + " • " + c.zona;
+        if (!local.isEmpty()) corpo.append("\n📍 ").append(local);
+        if (!c.interior.isEmpty()) corpo.append("\n🛋️ Interior: ").append(c.interior);
+        if (!c.posicao.isEmpty()) corpo.append("\n🧭 ").append(c.posicao);
+        return infoCard(titulo, corpo.toString());
+    }
+
+    private String rotuloFaixa(String faixa) {
+        for (int i = 0; i < FAIXAS.length; i++)
+            if (FAIXAS[i].equals(faixa)) return FAIXAS_ROTULO[i];
+        return "Outra";
+    }
+
+    private String emojiFaixa(String faixa) {
+        if ("POPULAR".equals(faixa)) return "🏡";
+        if ("MEDIA".equals(faixa)) return "🏠";
+        if ("LUXO".equals(faixa)) return "🏘️";
+        if ("MANSAO".equals(faixa)) return "🏰";
+        return "🏠";
+    }
+
+    /** null = rota sem catálogo/erro; lista (talvez vazia) = catálogo lido. */
+    private java.util.List<Casa> extrairCasas(String body) {
+        if (body == null) return null;
+        try {
+            Object raiz = body.trim().startsWith("[")
+                    ? new JSONArray(body) : new JSONObject(body);
+            java.util.List<Casa> out = new java.util.ArrayList<>();
+            if (!coletarCasas(raiz, "", out, true)) return null;
+            java.util.Collections.sort(out, (a, b) -> {
+                int fa = ordemFaixa(a.faixa), fb = ordemFaixa(b.faixa);
+                if (fa != fb) return fa - fb;
+                long pa = a.preco > 0 ? a.preco : Long.MAX_VALUE;
+                long pb = b.preco > 0 ? b.preco : Long.MAX_VALUE;
+                if (pa != pb) return pa < pb ? -1 : 1;
+                return a.id.compareTo(b.id);
+            });
+            return out;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private int ordemFaixa(String faixa) {
+        for (int i = 0; i < FAIXAS.length; i++)
+            if (FAIXAS[i].equals(faixa)) return i;
+        return FAIXAS.length;
+    }
+
+    /**
+     * Coleta casas de array direto, objeto com campo conhecido, objeto
+     * agrupado por faixa ({popular:[...], luxo:[...]}) ou item-grupo
+     * ({faixa:"Luxo", casas:[...]}). Retorna true se achou um catálogo
+     * (mesmo vazio) — é o que separa "sem casas" de "rota sem catálogo".
+     */
+    private boolean coletarCasas(Object no, String faixaGrupo,
+                                 java.util.List<Casa> out, boolean raiz) {
+        if (no instanceof JSONArray) {
+            JSONArray arr = (JSONArray) no;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.optJSONObject(i);
+                if (item == null) continue;
+                Object sub = primeiroPresente(item, "casas", "imoveis", "items", "lista");
+                if (sub instanceof JSONArray && campoTexto(item, "preco", "valor").isEmpty()
+                        && campoTexto(item, "id", "id_item", "casa_id").isEmpty()) {
+                    String f = faixaDeTexto(campoTexto(item, "faixa", "categoria", "classe"));
+                    coletarCasas(sub, f.isEmpty() ? faixaGrupo : f, out, false);
+                } else {
+                    Casa c = casaDeJson(item, faixaGrupo);
+                    if (c != null) out.add(c);
+                }
+            }
+            return true;
+        }
+        if (no instanceof JSONObject) {
+            JSONObject obj = (JSONObject) no;
+            boolean achou = false;
+            // Agrupado por faixa: {popular:[...], media:[...], ...}
+            java.util.Iterator<String> chaves = obj.keys();
+            while (chaves.hasNext()) {
+                String chave = chaves.next();
+                String f = faixaDeTexto(chave);
+                if (!f.isEmpty() && obj.opt(chave) instanceof JSONArray) {
+                    coletarCasas(obj.opt(chave), f, out, false);
+                    achou = true;
+                }
+            }
+            if (achou) return true;
+            Object lista = primeiroPresente(obj, "imoveis", "casas", "casas_a_venda",
+                    "imoveis_a_venda", "catalogo_imoveis", "catalogo");
+            if (lista != null) return coletarCasas(lista, faixaGrupo, out, false);
+            Object generica = primeiroPresente(obj, "lista", "items", "itens");
+            if (generica instanceof JSONArray && pareceCatalogo((JSONArray) generica))
+                return coletarCasas(generica, faixaGrupo, out, false);
+            Object aninhado = primeiroPresente(obj, "data", "resultado", "result");
+            if (aninhado instanceof JSONObject)
+                return coletarCasas(aninhado, faixaGrupo, out, false);
+            if (aninhado instanceof JSONArray && pareceCatalogo((JSONArray) aninhado))
+                return coletarCasas(aninhado, faixaGrupo, out, false);
+            // Objeto solto que é uma casa só.
+            if (!raiz || pareceCasa(obj)) {
+                Casa c = casaDeJson(obj, faixaGrupo);
+                if (c != null) { out.add(c); return true; }
+            }
+        }
+        return false;
+    }
+
+    private boolean pareceCatalogo(JSONArray arr) {
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject item = arr.optJSONObject(i);
+            if (item != null && pareceCasa(item)) return true;
+        }
+        return arr.length() == 0;
+    }
+
+    private boolean pareceCasa(JSONObject o) {
+        return !campoTexto(o, "preco", "valor", "preco_venda", "valor_venda").isEmpty()
+                || !campoTexto(o, "bairro", "zona").isEmpty()
+                || (o.has("detalhes") && !campoTexto(o, "id_item").isEmpty());
+    }
+
+    private Object primeiroPresente(JSONObject o, String... chaves) {
+        for (String k : chaves)
+            if (o.has(k) && !o.isNull(k)) return o.opt(k);
+        return null;
+    }
+
+    /** Campo como texto, olhando também o objeto "detalhes" aninhado. */
+    private String campoTexto(JSONObject o, String... chaves) {
+        for (String k : chaves) {
+            Object v = o.opt(k);
+            String t = valorTexto(v);
+            if (!t.isEmpty()) return t;
+        }
+        JSONObject det = o.optJSONObject("detalhes");
+        if (det != null) {
+            for (String k : chaves) {
+                String t = valorTexto(det.opt(k));
+                if (!t.isEmpty()) return t;
+            }
+        }
+        return "";
+    }
+
+    private String valorTexto(Object v) {
+        if (v == null || v == JSONObject.NULL) return "";
+        if (v instanceof JSONObject) {
+            JSONObject o = (JSONObject) v;
+            String t = firstString(o, "nome", "rotulo", "titulo", "texto", "descricao");
+            if (!t.isEmpty()) return t;
+            String id = firstString(o, "id", "interior_id", "numero");
+            return id.isEmpty() ? "" : "#" + id;
+        }
+        String t = String.valueOf(v).trim();
+        return "null".equals(t) ? "" : t;
+    }
+
+    private Casa casaDeJson(JSONObject o, String faixaGrupo) {
+        // Fora da vitrine quem a API marcar vendido/indisponível.
+        String avenda = campoTexto(o, "a_venda", "avenda", "disponivel", "venda")
+                .toLowerCase();
+        if (avenda.equals("0") || avenda.equals("false") || avenda.equals("nao")
+                || avenda.equals("não")) return null;
+        String status = semAcentoLower(campoTexto(o, "status", "situacao"));
+        if (status.contains("vendid") || status.contains("ocupad")
+                || status.contains("indisponivel")) return null;
+        Casa c = new Casa();
+        String id = campoTexto(o, "id", "id_item", "casa_id", "imovel_id", "numero", "codigo");
+        c.id = id.isEmpty() ? "?" : id;
+        c.preco = parsePreco(campoTexto(o, "preco", "valor", "preco_venda",
+                "valor_venda", "custo", "preco_formatado"));
+        c.bairro = campoTexto(o, "bairro", "nome_bairro", "regiao", "localidade", "local");
+        c.zona = campoTexto(o, "zona", "cidade", "area");
+        if (c.bairro.isEmpty()) { c.bairro = c.zona; c.zona = ""; }
+        if (c.bairro.equalsIgnoreCase(c.zona)) c.zona = "";
+        c.interior = campoTexto(o, "interior_nome", "nome_interior", "interior",
+                "tipo_interior", "interior_tipo");
+        if (c.interior.isEmpty()) {
+            String iid = campoTexto(o, "interior_id");
+            if (!iid.isEmpty()) c.interior = "#" + iid;
+        } else if (c.interior.matches("\\d+")) {
+            c.interior = "#" + c.interior;
+        }
+        c.posicao = posicaoTexto(o);
+        String nome = campoTexto(o, "nome", "titulo");
+        if (nome.isEmpty()) nome = campoTexto(o, "texto", "descricao");
+        // "Casa 12" genérico do reporte não vira nome duplicado no card.
+        if (!semAcentoLower(nome).matches("casa\\s*#?\\s*" + c.id)) c.nome = nome;
+        c.faixa = faixaDeTexto(campoTexto(o, "faixa", "categoria", "classe",
+                "padrao", "tipo_imovel"));
+        if (c.faixa.isEmpty()) c.faixa = faixaGrupo;
+        if (c.faixa.isEmpty() && c.preco > 0) c.faixa = faixaPorPreco(c.preco);
+        return c;
+    }
+
+    /** Posição/endereço: texto pronto, objeto {x,y} ou campos x/y soltos. */
+    private String posicaoTexto(JSONObject o) {
+        Object bruto = primeiroPresente(o, "posicao", "pos", "coordenadas",
+                "coords", "localizacao", "endereco");
+        String endereco = campoTexto(o, "endereco");
+        if (bruto instanceof JSONObject) {
+            JSONObject p = (JSONObject) bruto;
+            double x = p.optDouble("x", Double.NaN);
+            double y = p.optDouble("y", Double.NaN);
+            if (!Double.isNaN(x) && !Double.isNaN(y))
+                return "Posição no mapa: " + Math.round(x) + ", " + Math.round(y)
+                        + (endereco.isEmpty() ? "" : " • " + endereco);
+            String t = valorTexto(bruto);
+            return t.isEmpty() ? endereco : t;
+        }
+        String t = valorTexto(bruto);
+        if (!t.isEmpty()) return t;
+        double x = o.optDouble("x", Double.NaN);
+        double y = o.optDouble("y", Double.NaN);
+        if (!Double.isNaN(x) && !Double.isNaN(y))
+            return "Posição no mapa: " + Math.round(x) + ", " + Math.round(y);
+        return "";
+    }
+
+    private long parsePreco(String bruto) {
+        if (bruto == null) return 0;
+        String digitos = bruto.replaceAll("[^0-9]", "");
+        if (digitos.isEmpty()) return 0;
+        try { return Long.parseLong(digitos); } catch (Exception e) { return 0; }
+    }
+
+    private String faixaDeTexto(String texto) {
+        String t = semAcentoLower(texto);
+        if (t.contains("mansao")) return "MANSAO";
+        if (t.contains("luxo")) return "LUXO";
+        if (t.contains("media") || t.contains("medio")) return "MEDIA";
+        if (t.contains("popular")) return "POPULAR";
+        return "";
+    }
+
+    /** Só quando a API não mandar a faixa: estimativa pelo preço. */
+    private String faixaPorPreco(long preco) {
+        if (preco < 150000) return "POPULAR";
+        if (preco < 400000) return "MEDIA";
+        if (preco < 1000000) return "LUXO";
+        return "MANSAO";
+    }
+
     // ------------------------------------------------------------- bugs
     // Aba BUGS (v2.4.0): mesma fila do /bugs no jogo e do Discord.
     // POST /api/bugs {nick,tipo,descricao}; GET /api/bugs?nick= status.
@@ -922,7 +1352,7 @@ public class MainActivity extends Activity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json");
-                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.1 (Android)");
+                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.2 (Android)");
                 try (java.io.OutputStream out = conn.getOutputStream()) {
                     out.write(corpo.toString().getBytes(StandardCharsets.UTF_8));
                 }
@@ -1073,7 +1503,7 @@ public class MainActivity extends Activity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json");
-                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.1 (Android)");
+                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.2 (Android)");
                 try (java.io.OutputStream out = conn.getOutputStream()) {
                     out.write(corpo.toString().getBytes(StandardCharsets.UTF_8));
                 }
