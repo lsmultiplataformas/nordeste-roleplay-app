@@ -1,0 +1,23 @@
+name: Extrair launcher v2.4.0
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrai ZIP v2.4.0 para a raiz
+        run: |
+          set -e
+          mkdir -p /tmp/pacote
+          unzip -o nordeste-launcher-v2.4.0.zip -d /tmp/pacote
+          rsync -a --exclude=.git --exclude=.github --exclude=nordeste-launcher-v2.4.0.zip /tmp/pacote/ ./
+          rm -f nordeste-launcher-v2.4.0.zip .github/workflows/extrair-v240.yml
+      - name: Commita launcher v2.4.0 extraido
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -m "Publica launcher v2.4.0 (extrai ZIP) [skip ci]"
+          git push
