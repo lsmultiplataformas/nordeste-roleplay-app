@@ -43,7 +43,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 
 /**
- * Nordeste RolePlay v2.3.1
+ * Nordeste RolePlay v2.4.0
  * Abas visíveis: INÍCIO (status do servidor + notícias/regras + JOGAR)
  *       e LOJA (WebView). Área restrita só surge na barra, neste aparelho,
  *       depois do gesto secreto; continua com login por senha.
@@ -76,7 +76,8 @@ public class MainActivity extends Activity {
     private static final int TAB_RANKING = 2;
     private static final int TAB_ORGS = 3;
     private static final int TAB_EVENTOS = 4;
-    private static final int TAB_PAINEL = 5;
+    private static final int TAB_BUGS = 5;
+    private static final int TAB_PAINEL = 6;
 
     private int currentTab = TAB_HOME;
     private View homeView;
@@ -86,6 +87,7 @@ public class MainActivity extends Activity {
     private View rankingView;
     private View eventosView;
     private View orgsView;
+    private View bugsView;
     private WebTab lojaTab;
     private WebTab painelTab;
     private Button[] tabButtons;
@@ -114,12 +116,14 @@ public class MainActivity extends Activity {
         rankingView = buildRanking();
         orgsView = buildOrgs();
         eventosView = buildEventos();
+        bugsView = buildBugs();
         lojaTab = new WebTab(LOJA_URL);
         painelTab = new WebTab(PAINEL_URL);
         content.addView(homeView);
         content.addView(rankingView);
         content.addView(orgsView);
         content.addView(eventosView);
+        content.addView(bugsView);
         content.addView(lojaTab.root);
         content.addView(painelTab.root);
         root.addView(content);
@@ -138,13 +142,13 @@ public class MainActivity extends Activity {
         bar.setBackgroundColor(Color.parseColor("#120B06"));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
 
-        String[] labels = {"⌂ INÍCIO", "★ LOJA", "🏆 RANK", "🏴 ORGS", "🎉 EVENTOS", "⚙ PAINEL"};
-        tabButtons = new Button[6];
-        for (int i = 0; i < 6; i++) {
+        String[] labels = {"⌂ INÍCIO", "★ LOJA", "🏆 RANK", "🏴 ORGS", "🎉 EVENTOS", "🐞 BUGS", "⚙ PAINEL"};
+        tabButtons = new Button[7];
+        for (int i = 0; i < 7; i++) {
             final int tab = i;
             Button b = new Button(this);
             b.setText(labels[i]);
-            b.setTextSize(10);
+            b.setTextSize(9);
             b.setTypeface(Typeface.DEFAULT_BOLD);
             b.setAllCaps(false);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
@@ -164,6 +168,8 @@ public class MainActivity extends Activity {
         rankingView.setVisibility(tab == TAB_RANKING ? View.VISIBLE : View.GONE);
         orgsView.setVisibility(tab == TAB_ORGS ? View.VISIBLE : View.GONE);
         eventosView.setVisibility(tab == TAB_EVENTOS ? View.VISIBLE : View.GONE);
+        bugsView.setVisibility(tab == TAB_BUGS ? View.VISIBLE : View.GONE);
+        if (tab == TAB_BUGS) refreshMeusBugs();
         if (tab == TAB_RANKING || tab == TAB_ORGS || tab == TAB_EVENTOS) refreshAppData();
         lojaTab.root.setVisibility(tab == TAB_LOJA ? View.VISIBLE : View.GONE);
         painelTab.root.setVisibility(tab == TAB_PAINEL ? View.VISIBLE : View.GONE);
@@ -247,6 +253,11 @@ public class MainActivity extends Activity {
         grade2.addView(tile("⬇", "INSTALAR ReSA", "Cliente Android", v -> openUrl("https://resa-mp.com")));
         grade2.addView(tile("🏴", "ORGS", "Facções e governo", v -> showTab(TAB_ORGS)));
         col.addView(grade2);
+        LinearLayout grade3 = new LinearLayout(this);
+        grade3.setOrientation(LinearLayout.HORIZONTAL);
+        grade3.addView(tile("🐞", "RELATAR BUG", "Achou um bug? Conta pra gente", v -> showTab(TAB_BUGS)));
+        grade3.addView(tile("💬", "DISCORD", "Comunidade oficial", v -> openUrl("https://discord.gg/FQd7NThRRt")));
+        col.addView(grade3);
 
         col.addView(sectionTitle("NOTÍCIAS"));
         for (String[] noticia : Conteudo.NOTICIAS) {
@@ -267,7 +278,7 @@ public class MainActivity extends Activity {
         }
         col.addView(rules);
 
-        TextView footer = text("Desenvolvido por LeoSena  •  v2.3.1", 12, FAINT, false, Gravity.CENTER);
+        TextView footer = text("Desenvolvido por LeoSena  •  v2.4.0", 12, FAINT, false, Gravity.CENTER);
         footer.setPadding(0, dp(24), 0, 0);
         col.addView(footer);
 
@@ -381,7 +392,7 @@ public class MainActivity extends Activity {
             conn.setConnectTimeout(6000);
             conn.setReadTimeout(6000);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.3.1 (Android)");
+            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.0 (Android)");
             if (conn.getResponseCode() != 200) return null;
             try (InputStream in = conn.getInputStream();
                  BufferedReader reader = new BufferedReader(
@@ -735,6 +746,398 @@ public class MainActivity extends Activity {
             if(dec>0) return Color.rgb((dec>>16)&0xFF,(dec>>8)&0xFF,dec&0xFF);
         }catch(Exception ignored){}
         return GREEN;
+    }
+
+    // ------------------------------------------------------------- bugs
+    // Aba BUGS (v2.4.0): mesma fila do /bugs no jogo e do Discord.
+    // POST /api/bugs {nick,tipo,descricao}; GET /api/bugs?nick= status.
+    private static final String BUGS_URL = "https://nordeste-roleplay.vercel.app/api/bugs";
+    private static final String[] BUG_TIPOS = {
+            "mapa", "veiculo", "sistema", "organizacao", "loja", "outro"};
+    private static final String[] BUG_TIPOS_NOME = {
+            "🗺️ Mapa/objeto", "🚗 Veículo", "⚙️ Sistema",
+            "🏴 Organização", "💎 Loja/VIP", "🐞 Outro"};
+    private int bugTipoSel = 5;
+    private Button[] bugTipoButtons;
+    private android.widget.EditText bugNickInput;
+    private android.widget.EditText bugDescInput;
+    private TextView bugStatusText;
+    private LinearLayout bugMeusCol;
+    private boolean bugEnviando = false;
+    private TextView appVincStatus;
+    private Button appVincBotao;
+    private Button appVincConfirmar;
+    private boolean appVinculado = false;
+
+    private View buildBugs() {
+        LinearLayout col = new LinearLayout(this);
+        View v = scrollCol(col);
+        col.addView(text("🐞 RELATAR BUG", 24, GREEN, true, Gravity.CENTER));
+        TextView sub = text("Achou um bug? Conta pra gente! Cai na mesma fila do /bugs no jogo e do Discord.",
+                13, FAINT, false, Gravity.CENTER);
+        sub.setPadding(0, dp(4), 0, dp(16));
+        col.addView(sub);
+
+        LinearLayout vinc = card();
+        vinc.addView(text("📱 Vincular conta", 16, TEXT, true, Gravity.START));
+        appVincStatus = text("Vincule o app à sua conta: o nick fica salvo e confirmado, sem digitar errado.",
+                13, MUTED, false, Gravity.START);
+        appVincStatus.setPadding(0, dp(4), 0, dp(10));
+        vinc.addView(appVincStatus);
+        appVincBotao = button("GERAR CÓDIGO DE VÍNCULO", CARD, GREEN, 14);
+        appVincBotao.setOnClickListener(view -> appVinculoAcao());
+        vinc.addView(appVincBotao);
+        appVincConfirmar = button("JÁ CONFIRMEI NO JOGO", CARD, GREEN, 14);
+        appVincConfirmar.setVisibility(View.GONE);
+        appVincConfirmar.setOnClickListener(view -> consultarAppVinculo(true));
+        vinc.addView(appVincConfirmar);
+        col.addView(vinc);
+
+        LinearLayout form = card();
+        form.addView(text("Seu nick exato no jogo", 14, TEXT, true, Gravity.START));
+        bugNickInput = new android.widget.EditText(this);
+        bugNickInput.setHint("Ex.: Leo_Sena");
+        bugNickInput.setTextColor(TEXT);
+        bugNickInput.setHintTextColor(FAINT);
+        bugNickInput.setSingleLine(true);
+        bugNickInput.setBackground(rounded(Color.parseColor("#0A0705"), dp(12)));
+        bugNickInput.setPadding(dp(14), dp(12), dp(14), dp(12));
+        String nickSalvo = getSharedPreferences("nordeste", MODE_PRIVATE)
+                .getString("bug_nick", "");
+        if (!nickSalvo.isEmpty()) bugNickInput.setText(nickSalvo);
+        LinearLayout.LayoutParams nickLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
+        nickLp.setMargins(0, dp(8), 0, dp(14));
+        bugNickInput.setLayoutParams(nickLp);
+        form.addView(bugNickInput);
+
+        form.addView(text("Tipo do bug", 14, TEXT, true, Gravity.START));
+        bugTipoButtons = new Button[BUG_TIPOS.length];
+        for (int linha = 0; linha < 3; linha++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 2; c++) {
+                final int idx = linha * 2 + c;
+                Button b = new Button(this);
+                b.setText(BUG_TIPOS_NOME[idx]);
+                b.setTextSize(13);
+                b.setTypeface(Typeface.DEFAULT_BOLD);
+                b.setAllCaps(false);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(50), 1f);
+                lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+                b.setLayoutParams(lp);
+                b.setOnClickListener(view -> {
+                    bugTipoSel = idx;
+                    pintarBugTipos();
+                });
+                bugTipoButtons[idx] = b;
+                row.addView(b);
+            }
+            form.addView(row);
+        }
+        pintarBugTipos();
+
+        TextView descLabel = text("Descreva: o que aconteceu, onde foi e como repetir",
+                14, TEXT, true, Gravity.START);
+        descLabel.setPadding(0, dp(14), 0, dp(8));
+        form.addView(descLabel);
+        bugDescInput = new android.widget.EditText(this);
+        bugDescInput.setHint("Ex.: a parede da concessionária está invisível e dá pra atravessar");
+        bugDescInput.setTextColor(TEXT);
+        bugDescInput.setHintTextColor(FAINT);
+        bugDescInput.setMinLines(4);
+        bugDescInput.setGravity(Gravity.TOP | Gravity.START);
+        bugDescInput.setBackground(rounded(Color.parseColor("#0A0705"), dp(12)));
+        bugDescInput.setPadding(dp(14), dp(12), dp(14), dp(12));
+        form.addView(bugDescInput);
+
+        Button enviar = button("🐞 ENVIAR RELATO", GREEN_DARK,
+                Color.parseColor("#1A0D00"), 17);
+        enviar.setBackground(gradienteLaranja());
+        enviar.setOnClickListener(view -> enviarBug());
+        form.addView(enviar);
+        bugStatusText = text("", 13, MUTED, false, Gravity.CENTER);
+        bugStatusText.setPadding(0, dp(8), 0, 0);
+        form.addView(bugStatusText);
+        col.addView(form);
+
+        col.addView(sectionTitle("📋 MEUS RELATOS"));
+        bugMeusCol = new LinearLayout(this);
+        bugMeusCol.setOrientation(LinearLayout.VERTICAL);
+        col.addView(bugMeusCol);
+        Button atualizar = button("ATUALIZAR MEUS RELATOS", CARD, GREEN, 14);
+        atualizar.setOnClickListener(view -> refreshMeusBugs());
+        col.addView(atualizar);
+        col.addView(infoCard("Também dá pra relatar por aqui:",
+                "🎮 No jogo: /bugs (menu na tela, posição vai junto)\n"
+                + "💬 Discord: canal 🐞┇bugs ou comando /bug"));
+        consultarAppVinculo(false);
+        return v;
+    }
+
+    private void pintarBugTipos() {
+        if (bugTipoButtons == null) return;
+        for (int i = 0; i < bugTipoButtons.length; i++) {
+            boolean sel = i == bugTipoSel;
+            bugTipoButtons[i].setBackground(rounded(sel ? GREEN_DARK : CARD, dp(12)));
+            bugTipoButtons[i].setTextColor(sel ? Color.parseColor("#1A0D00") : MUTED);
+        }
+    }
+
+    private void enviarBug() {
+        if (bugEnviando) return;
+        String nick = bugNickInput.getText().toString().trim();
+        String descricao = bugDescInput.getText().toString().trim();
+        if (!nick.matches("[A-Za-z0-9_]{3,24}")) {
+            bugStatusText.setText("⚠️ Confere o nick: igualzinho ao do jogo (letras, números e _).");
+            return;
+        }
+        if (descricao.length() < 10) {
+            bugStatusText.setText("⚠️ Descreve um pouco mais (mínimo 10 caracteres): o que aconteceu e onde.");
+            return;
+        }
+        bugEnviando = true;
+        bugStatusText.setText("Enviando relato...");
+        getSharedPreferences("nordeste", MODE_PRIVATE).edit()
+                .putString("bug_nick", nick).apply();
+        new Thread(() -> {
+            String resposta = null;
+            int codigo = 0;
+            try {
+                JSONObject corpo = new JSONObject();
+                corpo.put("nick", nick);
+                corpo.put("tipo", BUG_TIPOS[bugTipoSel]);
+                corpo.put("descricao", descricao);
+                corpo.put("device_id", appDeviceId());
+                HttpURLConnection conn = (HttpURLConnection) new URL(BUGS_URL).openConnection();
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.0 (Android)");
+                try (java.io.OutputStream out = conn.getOutputStream()) {
+                    out.write(corpo.toString().getBytes(StandardCharsets.UTF_8));
+                }
+                codigo = conn.getResponseCode();
+                InputStream in = codigo >= 200 && codigo < 300
+                        ? conn.getInputStream() : conn.getErrorStream();
+                if (in != null) {
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = reader.readLine()) != null) sb.append(line);
+                        resposta = sb.toString();
+                    }
+                }
+                conn.disconnect();
+            } catch (Exception ignored) {
+            }
+            final String resp = resposta;
+            final int cod = codigo;
+            runOnUiThread(() -> {
+                bugEnviando = false;
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    JSONObject json = resp != null ? new JSONObject(resp) : null;
+                    if (cod == 200 && json != null && json.optBoolean("ok")) {
+                        int id = json.optJSONObject("relato") != null
+                                ? json.optJSONObject("relato").optInt("id", 0) : 0;
+                        bugStatusText.setText("✅ Relato #" + id + " registrado! "
+                                + "A staff analisa e o status aparece aqui embaixo e no Discord.");
+                        bugDescInput.setText("");
+                        refreshMeusBugs();
+                        return;
+                    }
+                    String erro = json != null ? json.optString("erro", "") : "";
+                    if ("nick_nao_encontrado".equals(erro)) {
+                        bugStatusText.setText("⚠️ Nick não encontrado no jogo. "
+                                + "Confere se é igualzinho ao da sua conta (já entrou no servidor?).");
+                    } else if ("relato_recente".equals(erro)) {
+                        bugStatusText.setText("⏳ Você acabou de relatar um bug. Aguarda 1 minuto pro próximo.");
+                    } else if ("dados_invalidos".equals(erro)) {
+                        bugStatusText.setText("⚠️ Relato inválido: confere nick, tipo e descrição.");
+                    } else {
+                        bugStatusText.setText("⚠️ Não consegui enviar agora. Confere a internet e tenta de novo.");
+                    }
+                } catch (Exception e) {
+                    bugStatusText.setText("⚠️ Não consegui enviar agora. Confere a internet e tenta de novo.");
+                }
+            });
+        }).start();
+    }
+
+
+    // ------------------------------------------------- vinculo app /app
+    // App gera codigo -> player digita /app CODIGO no jogo -> JA CONFIRMEI.
+    private String appDeviceId() {
+        SharedPreferences prefs = getSharedPreferences("nordeste", MODE_PRIVATE);
+        String id = prefs.getString("app_device_id", "");
+        if (id.isEmpty()) {
+            id = java.util.UUID.randomUUID().toString();
+            prefs.edit().putString("app_device_id", id).apply();
+        }
+        return id;
+    }
+
+    private void appVinculoAcao() {
+        if (appVinculado) {
+            postAppVinculo("desvincular", null, json -> {
+                appVinculado = false;
+                if (bugNickInput != null) bugNickInput.setEnabled(true);
+                appVincStatus.setText("Conta desvinculada deste aparelho.");
+                appVincBotao.setText("GERAR CÓDIGO DE VÍNCULO");
+                appVincConfirmar.setVisibility(View.GONE);
+            });
+            return;
+        }
+        String nick = bugNickInput != null ? bugNickInput.getText().toString().trim() : "";
+        if (!nick.matches("[A-Za-z0-9_]{3,24}")) {
+            appVincStatus.setText("⚠️ Primeiro preenche seu nick exato no campo abaixo.");
+            return;
+        }
+        appVincStatus.setText("Gerando código...");
+        postAppVinculo("inicio", nick, json -> {
+            if (json != null && json.optBoolean("ja_vinculado")) {
+                consultarAppVinculo(false);
+                return;
+            }
+            String codigo = json != null ? json.optString("codigo", "") : "";
+            if (!codigo.isEmpty()) {
+                appVincStatus.setText("Seu código: " + codigo
+                        + "\nEntre no jogo e digite:  /app " + codigo
+                        + "\nVale 10 minutos. Depois volte aqui e toque em JÁ CONFIRMEI.");
+                appVincConfirmar.setVisibility(View.VISIBLE);
+            } else {
+                String erro = json != null ? json.optString("erro", "") : "";
+                if ("nick_nao_encontrado".equals(erro)) {
+                    appVincStatus.setText("⚠️ Nick não encontrado. Confere se é igual ao da conta (já entrou no servidor?).");
+                } else if ("nick_ja_vinculado".equals(erro)) {
+                    appVincStatus.setText("⚠️ Essa conta já está vinculada a outro aparelho. Desvincule lá primeiro ou avise a staff.");
+                } else {
+                    appVincStatus.setText("⚠️ Não consegui gerar o código agora. Confere a internet e tenta de novo.");
+                }
+            }
+        });
+    }
+
+    private void consultarAppVinculo(boolean avisarSeNao) {
+        postAppVinculo("status", null, json -> {
+            if (json != null && json.optBoolean("vinculado")) {
+                appVinculado = true;
+                String nick = json.optString("nick", "");
+                JSONObject j = json.optJSONObject("jogador");
+                String extra = "";
+                if (j != null) {
+                    extra = " • Nível " + j.optInt("nivel", 0)
+                            + (j.optBoolean("online") ? " • online agora" : " • offline");
+                }
+                appVincStatus.setText("✅ Conta vinculada: " + nick + extra);
+                appVincBotao.setText("DESVINCULAR ESTE APARELHO");
+                appVincConfirmar.setVisibility(View.GONE);
+                if (bugNickInput != null && !nick.isEmpty()) {
+                    bugNickInput.setText(nick);
+                    bugNickInput.setEnabled(false);
+                    getSharedPreferences("nordeste", MODE_PRIVATE).edit()
+                            .putString("bug_nick", nick).apply();
+                }
+                refreshMeusBugs();
+            } else if (avisarSeNao) {
+                appVincStatus.setText("⏳ Ainda não confirmou. Entra no jogo, digita /app CODIGO e toca de novo aqui.");
+            }
+        });
+    }
+
+    private interface AppVincCallback { void aplicar(JSONObject json); }
+
+    private void postAppVinculo(String acao, String nick, AppVincCallback cb) {
+        new Thread(() -> {
+            JSONObject json = null;
+            try {
+                JSONObject corpo = new JSONObject();
+                corpo.put("acao", acao);
+                corpo.put("device_id", appDeviceId());
+                if (nick != null) corpo.put("nick", nick);
+                HttpURLConnection conn = (HttpURLConnection) new URL(
+                        "https://nordeste-roleplay.vercel.app/api/app-vinculo").openConnection();
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.0 (Android)");
+                try (java.io.OutputStream out = conn.getOutputStream()) {
+                    out.write(corpo.toString().getBytes(StandardCharsets.UTF_8));
+                }
+                int codigo = conn.getResponseCode();
+                InputStream in = codigo >= 200 && codigo < 300
+                        ? conn.getInputStream() : conn.getErrorStream();
+                if (in != null) {
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) sb.append(line);
+                    }
+                    json = new JSONObject(sb.toString());
+                }
+                conn.disconnect();
+            } catch (Exception ignored) {
+            }
+            final JSONObject resultado = json;
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) cb.aplicar(resultado);
+            });
+        }).start();
+    }
+
+    private void refreshMeusBugs() {
+        if (bugMeusCol == null || bugNickInput == null) return;
+        String nick = bugNickInput.getText().toString().trim();
+        bugMeusCol.removeAllViews();
+        if (!nick.matches("[A-Za-z0-9_]{3,24}")) {
+            bugMeusCol.addView(infoCard("Seus relatos aparecem aqui",
+                    "Preenche seu nick acima e toca em ATUALIZAR MEUS RELATOS."));
+            return;
+        }
+        bugMeusCol.addView(infoCard("Carregando...", "Consultando seus relatos."));
+        new Thread(() -> {
+            String body = httpGet(BUGS_URL + "?nick=" + nick);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                bugMeusCol.removeAllViews();
+                JSONArray relatos = null;
+                try {
+                    if (body != null) relatos = new JSONObject(body).optJSONArray("relatos");
+                } catch (Exception ignored) {
+                }
+                if (relatos == null || relatos.length() == 0) {
+                    bugMeusCol.addView(infoCard("Nenhum relato ainda",
+                            "Relatou pelo jogo (/bugs), Discord ou aqui? "
+                            + "O status aparece nesta lista."));
+                    return;
+                }
+                for (int i = 0; i < relatos.length(); i++) {
+                    JSONObject r = relatos.optJSONObject(i);
+                    if (r == null) continue;
+                    String status = r.optString("status", "novo");
+                    String rotulo = "novo".equals(status) ? "🆕 Novo"
+                            : "analisando".equals(status) ? "🔎 Analisando"
+                            : "aguardando_acao".equals(status) ? "⏳ Correção pronta"
+                            : "resolvido".equals(status) ? "✅ Resolvido"
+                            : "rejeitado".equals(status) ? "❌ Não é bug"
+                            : "duplicado".equals(status) ? "♻️ Duplicado" : status;
+                    String origem = "jogo".equals(r.optString("origem")) ? "🎮 jogo"
+                            : "app".equals(r.optString("origem")) ? "📱 app" : "💬 Discord";
+                    String corpo = rotulo + " • " + origem + "\n" + r.optString("descricao", "");
+                    String resolucao = r.optString("resolucao", "");
+                    if (!resolucao.isEmpty()) corpo += "\nResolução: " + resolucao;
+                    bugMeusCol.addView(infoCard(
+                            "🐞 Relato #" + r.optInt("id", 0), corpo));
+                }
+            });
+        }).start();
     }
 
     // --------------------------------------------------------------- webview
