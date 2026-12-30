@@ -43,7 +43,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 
 /**
- * Nordeste RolePlay v2.4.2
+ * Nordeste RolePlay v2.4.4
  * Abas visíveis: INÍCIO (status do servidor + notícias/regras + JOGAR)
  *       e LOJA (WebView). Área restrita só surge na barra, neste aparelho,
  *       depois do gesto secreto; continua com login por senha.
@@ -80,7 +80,8 @@ public class MainActivity extends Activity {
     private static final int TAB_IMOVEIS = 4;
     private static final int TAB_EVENTOS = 5;
     private static final int TAB_BUGS = 6;
-    private static final int TAB_PAINEL = 7;
+    private static final int TAB_SISTEMAS = 7;
+    private static final int TAB_PAINEL = 8;
 
     private int currentTab = TAB_HOME;
     private View homeView;
@@ -93,6 +94,7 @@ public class MainActivity extends Activity {
     private View orgsView;
     private View imoveisView;
     private View bugsView;
+    private View sistemasView;
     private WebTab lojaTab;
     private WebTab painelTab;
     private Button[] tabButtons;
@@ -123,6 +125,7 @@ public class MainActivity extends Activity {
         imoveisView = buildImoveis();
         eventosView = buildEventos();
         bugsView = buildBugs();
+        sistemasView = buildSistemas();
         lojaTab = new WebTab(LOJA_URL);
         painelTab = new WebTab(PAINEL_URL);
         content.addView(homeView);
@@ -131,6 +134,7 @@ public class MainActivity extends Activity {
         content.addView(imoveisView);
         content.addView(eventosView);
         content.addView(bugsView);
+        content.addView(sistemasView);
         content.addView(lojaTab.root);
         content.addView(painelTab.root);
         root.addView(content);
@@ -150,16 +154,16 @@ public class MainActivity extends Activity {
         bar.setPadding(dp(2), dp(8), dp(2), dp(8));
 
         // Ícone em cima, nome embaixo numa linha só: nome ao lado do ícone
-        // quebrava no meio (INÍCI/O, LOJ/A, PAIN/EL). Com IMOVEIS são 8
-        // abas (7 visíveis p/ player; PAINEL só neste aparelho), então
-        // fonte menor e margens mínimas p/ EVENTOS/IMOVEIS caberem inteiros.
-        String[] labels = {"⌂\nINÍCIO", "★\nLOJA", "🏆\nRANK", "🏴\nORGS", "🏠\nIMOVEIS", "🎉\nEVENTOS", "🐞\nBUGS", "⚙\nPAINEL"};
+        // quebrava no meio (INÍCI/O, LOJ/A, PAIN/EL). Com SISTEMAS são 9
+        // abas (8 visíveis p/ player; PAINEL só neste aparelho), então
+        // fonte menor e margens mínimas p/ SISTEMAS caber inteiro.
+        String[] labels = {"⌂\nINÍCIO", "★\nLOJA", "🏆\nRANK", "🏴\nORGS", "🏠\nIMOVEIS", "🎉\nEVENTOS", "🐞\nBUGS", "📋\nSISTEMAS", "⚙\nPAINEL"};
         tabButtons = new Button[labels.length];
         for (int i = 0; i < labels.length; i++) {
             final int tab = i;
             Button b = new Button(this);
             b.setText(labels[i]);
-            b.setTextSize(7.5f);
+            b.setTextSize(7f);
             b.setTypeface(Typeface.DEFAULT_BOLD);
             b.setAllCaps(false);
             b.setMaxLines(2);
@@ -189,6 +193,7 @@ public class MainActivity extends Activity {
         if (tab == TAB_IMOVEIS) refreshImoveis();
         eventosView.setVisibility(tab == TAB_EVENTOS ? View.VISIBLE : View.GONE);
         bugsView.setVisibility(tab == TAB_BUGS ? View.VISIBLE : View.GONE);
+        sistemasView.setVisibility(tab == TAB_SISTEMAS ? View.VISIBLE : View.GONE);
         if (tab == TAB_BUGS) refreshMeusBugs();
         if (tab == TAB_RANKING || tab == TAB_ORGS || tab == TAB_EVENTOS) refreshAppData();
         lojaTab.root.setVisibility(tab == TAB_LOJA ? View.VISIBLE : View.GONE);
@@ -283,6 +288,11 @@ public class MainActivity extends Activity {
         grade4.addView(tile("🏠", "IMOVEIS", "Casas à venda", v -> showTab(TAB_IMOVEIS)));
         grade4.addView(tile("🎉", "EVENTOS", "Missões e eventos", v -> showTab(TAB_EVENTOS)));
         col.addView(grade4);
+        LinearLayout grade5 = new LinearLayout(this);
+        grade5.setOrientation(LinearLayout.HORIZONTAL);
+        grade5.addView(tile("📋", "SISTEMAS", "Tudo que o servidor tem", v -> showTab(TAB_SISTEMAS)));
+        grade5.addView(tile("🏆", "RANKING", "Top jogadores", v -> showTab(TAB_RANKING)));
+        col.addView(grade5);
 
         col.addView(sectionTitle("NOTÍCIAS"));
         for (String[] noticia : Conteudo.NOTICIAS) {
@@ -303,7 +313,7 @@ public class MainActivity extends Activity {
         }
         col.addView(rules);
 
-        TextView footer = text("Desenvolvido por LeoSena  •  v2.4.2", 12, FAINT, false, Gravity.CENTER);
+        TextView footer = text("Desenvolvido por LeoSena  •  v2.4.4", 12, FAINT, false, Gravity.CENTER);
         footer.setPadding(0, dp(24), 0, 0);
         col.addView(footer);
 
@@ -417,7 +427,7 @@ public class MainActivity extends Activity {
             conn.setConnectTimeout(6000);
             conn.setReadTimeout(6000);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.2 (Android)");
+            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.4 (Android)");
             if (conn.getResponseCode() != 200) return null;
             try (InputStream in = conn.getInputStream();
                  BufferedReader reader = new BufferedReader(
@@ -503,6 +513,21 @@ public class MainActivity extends Activity {
         View v=scrollCol(orgsCol);
         orgsCol.addView(text("🏴 ORGANIZAÇÕES",24,GREEN,true,Gravity.CENTER));
         orgsCol.addView(text("Carregando organizações...",14,MUTED,false,Gravity.CENTER));
+        return v;
+    }
+    // Aba SISTEMAS (v2.4.4): lista completa do que o servidor tem,
+    // mesma do canal 📋┇sistemas do Discord (Conteudo.SISTEMAS).
+    private View buildSistemas(){
+        LinearLayout col=new LinearLayout(this);
+        View v=scrollCol(col);
+        col.addView(text("📋 SISTEMAS",24,GREEN,true,Gravity.CENTER));
+        TextView sub=text("Tudo que o Nordeste RolePlay tem",13,FAINT,false,Gravity.CENTER);
+        sub.setPadding(0,dp(4),0,dp(16)); col.addView(sub);
+        for(String[] categoria : Conteudo.SISTEMAS){
+            col.addView(infoCard(categoria[0], categoria[1]));
+        }
+        Button jogar=button("▶  JOGAR AGORA",GREEN_DARK,Color.parseColor("#1A0D00"),18);
+        jogar.setOnClickListener(vv->play()); col.addView(jogar);
         return v;
     }
     private View buildEventos(){
@@ -1362,7 +1387,7 @@ public class MainActivity extends Activity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json");
-                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.2 (Android)");
+                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.4 (Android)");
                 try (java.io.OutputStream out = conn.getOutputStream()) {
                     out.write(corpo.toString().getBytes(StandardCharsets.UTF_8));
                 }
@@ -1513,7 +1538,7 @@ public class MainActivity extends Activity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json");
-                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.2 (Android)");
+                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.4 (Android)");
                 try (java.io.OutputStream out = conn.getOutputStream()) {
                     out.write(corpo.toString().getBytes(StandardCharsets.UTF_8));
                 }
