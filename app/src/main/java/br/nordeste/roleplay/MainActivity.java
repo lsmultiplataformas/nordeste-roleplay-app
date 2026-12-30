@@ -43,7 +43,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 
 /**
- * Nordeste RolePlay v2.4.0
+ * Nordeste RolePlay v2.4.1
  * Abas visíveis: INÍCIO (status do servidor + notícias/regras + JOGAR)
  *       e LOJA (WebView). Área restrita só surge na barra, neste aparelho,
  *       depois do gesto secreto; continua com login por senha.
@@ -140,19 +140,26 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setBackgroundColor(Color.parseColor("#120B06"));
-        bar.setPadding(dp(8), dp(8), dp(8), dp(8));
+        bar.setPadding(dp(4), dp(8), dp(4), dp(8));
 
-        String[] labels = {"⌂ INÍCIO", "★ LOJA", "🏆 RANK", "🏴 ORGS", "🎉 EVENTOS", "🐞 BUGS", "⚙ PAINEL"};
+        // Ícone em cima, nome embaixo numa linha só: com 7 abas o nome
+        // ao lado do ícone quebrava no meio (INÍCI/O, LOJ/A, PAIN/EL).
+        String[] labels = {"⌂\nINÍCIO", "★\nLOJA", "🏆\nRANK", "🏴\nORGS", "🎉\nEVENTOS", "🐞\nBUGS", "⚙\nPAINEL"};
         tabButtons = new Button[7];
         for (int i = 0; i < 7; i++) {
             final int tab = i;
             Button b = new Button(this);
             b.setText(labels[i]);
-            b.setTextSize(9);
+            b.setTextSize(8);
             b.setTypeface(Typeface.DEFAULT_BOLD);
             b.setAllCaps(false);
+            b.setMaxLines(2);
+            b.setIncludeFontPadding(false);
+            b.setMinWidth(0);
+            b.setMinimumWidth(0);
+            b.setPadding(0, dp(4), 0, dp(4));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
-            lp.setMargins(dp(4), 0, dp(4), 0);
+            lp.setMargins(dp(2), 0, dp(2), 0);
             b.setLayoutParams(lp);
             b.setOnClickListener(v -> showTab(tab));
             if (i == TAB_PAINEL && !painelDesbloqueado) b.setVisibility(View.GONE);
@@ -278,7 +285,7 @@ public class MainActivity extends Activity {
         }
         col.addView(rules);
 
-        TextView footer = text("Desenvolvido por LeoSena  •  v2.4.0", 12, FAINT, false, Gravity.CENTER);
+        TextView footer = text("Desenvolvido por LeoSena  •  v2.4.1", 12, FAINT, false, Gravity.CENTER);
         footer.setPadding(0, dp(24), 0, 0);
         col.addView(footer);
 
@@ -392,7 +399,7 @@ public class MainActivity extends Activity {
             conn.setConnectTimeout(6000);
             conn.setReadTimeout(6000);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.0 (Android)");
+            conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.1 (Android)");
             if (conn.getResponseCode() != 200) return null;
             try (InputStream in = conn.getInputStream();
                  BufferedReader reader = new BufferedReader(
@@ -915,7 +922,7 @@ public class MainActivity extends Activity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json");
-                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.0 (Android)");
+                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.1 (Android)");
                 try (java.io.OutputStream out = conn.getOutputStream()) {
                     out.write(corpo.toString().getBytes(StandardCharsets.UTF_8));
                 }
@@ -1066,7 +1073,7 @@ public class MainActivity extends Activity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json");
-                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.0 (Android)");
+                conn.setRequestProperty("User-Agent", "NordesteRolePlay/2.4.1 (Android)");
                 try (java.io.OutputStream out = conn.getOutputStream()) {
                     out.write(corpo.toString().getBytes(StandardCharsets.UTF_8));
                 }
