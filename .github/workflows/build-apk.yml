@@ -28,26 +28,26 @@ jobs:
         run: |
           APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
           echo "APK gerado: $APK"
-          cp "$APK" NordesteRolePlay-2.4.1.apk
+          cp "$APK" NordesteRolePlay-2.4.2.apk
       - name: Publicar artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NordesteRolePlay-2.4.1-apk
-          path: NordesteRolePlay-2.4.1.apk
+          name: NordesteRolePlay-2.4.2-apk
+          path: NordesteRolePlay-2.4.2.apk
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.4.1
-          name: Nordeste RolePlay v2.4.1
+          tag_name: v2.4.2
+          name: Nordeste RolePlay v2.4.2
           body: |
-            Launcher v2.4.1 - novidades:
+            Launcher v2.4.2 - novidades:
+            - Imobiliaria integrada: catalogo de imoveis com fotos dos interiores, busca e filtro de preco, sincronizado com o backend v21, o bot v18 e a GM v59
             - Barra de abas redesenhada: icone em cima e nome embaixo, sem quebrar os rotulos (INICIO, SUPORTE, etc.)
             - Servidor ONLINE em tempo real: jogadores online, recorde, fila e status vindos do backend (painel ADMIN)
             - Catalogo completo com fotos: carros, motos, caminhoes, bicicletas, barcos, helicopteros e avioes (1020 veiculos)
             - Concessionaria com busca e categorias; ficha com ficha tecnica e preco medio
-            - Imobiliaria com fotos dos interiores, busca e filtro de preco
             - Regras completas, FAQ, comandos e como jogar (com IP e porta do servidor)
             - Suporte pelo app (ticket) e login com conta do servidor
 
-            Baixe o arquivo NordesteRolePlay-2.4.1.apk abaixo, instale (permita fontes desconhecidas) e abra o app.
-          files: NordesteRolePlay-2.4.1.apk
+            Baixe o arquivo NordesteRolePlay-2.4.2.apk abaixo, instale (permita fontes desconhecidas) e abra o app.
+          files: NordesteRolePlay-2.4.2.apk
