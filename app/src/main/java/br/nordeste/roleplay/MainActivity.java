@@ -774,7 +774,8 @@ public class MainActivity extends Activity {
     }
 
     // ----------------------------------------------------------- imoveis
-    // Aba IMOVEIS (v2.4.2): vitrine das casas à venda. Visita e compra são
+    // Aba IMOVEIS (v2.4.3): vitrine das casas à venda (do servidor e de
+    // jogador via agência, selo 🤝 quando agencia=true). Visita e compra são
     // DENTRO do jogo, na imobiliária da praia de LS (/gps Imobiliaria);
     // o app não vende casa. Leitura defensiva (backend em evolução):
     // 1º campo imoveis/casas de /api/app; se vier vazio/ausente, tenta
@@ -797,6 +798,7 @@ public class MainActivity extends Activity {
         String interior = "";
         String posicao = "";
         String faixa = ""; // POPULAR/MEDIA/LUXO/MANSAO ou "" (só em TODAS)
+        boolean agencia = false; // venda de jogador via agência (selo 🤝)
     }
 
     private View buildImoveis() {
@@ -846,7 +848,10 @@ public class MainActivity extends Activity {
                 "Aqui no app é só a vitrine. Para visitar e comprar, entre no jogo "
                 + "e vá à imobiliária da praia de Los Santos: digite /gps Imobiliaria. "
                 + "A compra é feita dentro do jogo, com o dinheiro do seu personagem "
-                + "— não é pelo app."));
+                + "— não é pelo app.\n\n🤝 Tem casa e quer vender? Fale com o "
+                + "atendente da imobiliária (praia de LS, aperte F) para anunciar "
+                + "a sua casa pela agência — comissão de 5% só quando vender. "
+                + "Casa com 🤝 é venda de jogador via agência."));
         // Filtro por faixa.
         LinearLayout chips = new LinearLayout(this);
         chips.setOrientation(LinearLayout.HORIZONTAL);
@@ -936,6 +941,7 @@ public class MainActivity extends Activity {
                 + (c.faixa.isEmpty() ? "" : "  •  " + rotuloFaixa(c.faixa));
         StringBuilder corpo = new StringBuilder();
         if (!c.nome.isEmpty()) corpo.append(c.nome).append("\n");
+        if (c.agencia) corpo.append("🤝 Venda de jogador via agência\n");
         corpo.append(c.preco > 0
                 ? "💰 R$ " + String.format(new java.util.Locale("pt", "BR"), "%,d", c.preco)
                         + " (dinheiro do jogo)"
@@ -1130,6 +1136,10 @@ public class MainActivity extends Activity {
         if (nome.isEmpty()) nome = campoTexto(o, "texto", "descricao");
         // "Casa 12" genérico do reporte não vira nome duplicado no card.
         if (!semAcentoLower(nome).matches("casa\\s*#?\\s*" + c.id)) c.nome = nome;
+        String agencia = campoTexto(o, "agencia", "via_agencia",
+                "venda_jogador").trim().toLowerCase();
+        c.agencia = agencia.equals("1") || agencia.equals("true")
+                || agencia.equals("sim");
         c.faixa = faixaDeTexto(campoTexto(o, "faixa", "categoria", "classe",
                 "padrao", "tipo_imovel"));
         if (c.faixa.isEmpty()) c.faixa = faixaGrupo;

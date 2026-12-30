@@ -19,8 +19,10 @@ public final class Conteudo {
             {
                     "Nova aba IMOVEIS: casas à venda!",
                     "Veja as casas por faixa (Popular, Média, Luxo e Mansão) na "
-                            + "aba IMOVEIS. Visita e compra são dentro do jogo, na "
-                            + "imobiliária da praia de LS: /gps Imobiliaria."
+                            + "aba IMOVEIS — casa com 🤝 é venda de jogador via "
+                            + "agência. Visita, compra e anunciar a sua casa são "
+                            + "dentro do jogo, na imobiliária da praia de LS: "
+                            + "/gps Imobiliaria."
             },
             {
                     "Nova aba ORGS: crie sua facção!",
