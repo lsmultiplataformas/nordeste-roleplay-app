@@ -28,33 +28,26 @@ jobs:
         run: |
           APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
           echo "APK gerado: $APK"
-          cp "$APK" NordesteRolePlay-2.4.0.apk
+          cp "$APK" NordesteRolePlay-2.4.1.apk
       - name: Publicar artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NordesteRolePlay-2.4.0-apk
-          path: NordesteRolePlay-2.4.0.apk
-      - name: Publicar release v2.4.0
+          name: NordesteRolePlay-2.4.1-apk
+          path: NordesteRolePlay-2.4.1.apk
+      - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.4.0
-          name: Nordeste RolePlay v2.4.0
+          tag_name: v2.4.1
+          name: Nordeste RolePlay v2.4.1
           body: |
-            Launcher Android do Nordeste RolePlay.
+            Launcher v2.4.1 - novidades:
+            - Barra de abas redesenhada: icone em cima e nome embaixo, sem quebrar os rotulos (INICIO, SUPORTE, etc.)
+            - Servidor ONLINE em tempo real: jogadores online, recorde, fila e status vindos do backend (painel ADMIN)
+            - Catalogo completo com fotos: carros, motos, caminhoes, bicicletas, barcos, helicopteros e avioes (1020 veiculos)
+            - Concessionaria com busca e categorias; ficha com ficha tecnica e preco medio
+            - Imobiliaria com fotos dos interiores, busca e filtro de preco
+            - Regras completas, FAQ, comandos e como jogar (com IP e porta do servidor)
+            - Suporte pelo app (ticket) e login com conta do servidor
 
-            Novidades v2.4.0:
-            - Vinculo da conta do jogo pelo app (codigo /app no jogo)
-            - Relato de bugs pelo app, na mesma fila do jogo e do Discord
-            - Catalogo completo com fotos: carros, motos, caminhoes, bicicletas, barcos, helicopteros e avioes (mais de 200 veiculos com foto)
-            - Eventos: calendario, proximos eventos e resultado
-            - Noticias e avisos da administracao
-            - Organizacoes: ranking de membros e historico de guerras
-            - Ranking de procurados e policiais (prisões/multas)
-            - Painel do servidor e do jogador atualizados
-            - Loja: saldo, pacotes e historico de compras
-            - Discord, IP do servidor e status ao vivo
-            - Aviso automatico de atualizacao do app
-
-            Baixe o arquivo NordesteRolePlay-2.4.0.apk abaixo, instale (permita fontes desconhecidas) e abra o app.
-            Requer o GTA San Andreas (com.rockstargames.gtasa) e o SA-MP mobile instalados.
-          files: NordesteRolePlay-2.4.0.apk
+            Baixe o arquivo NordesteRolePlay-2.4.1.apk abaixo, instale (permita fontes desconhecidas) e abra o app.
+          files: NordesteRolePlay-2.4.1.apk
